@@ -288,3 +288,7 @@ def main() -> None:
     except AppError as exc:
         typer.echo(f"помилка: {exc.detail}", err=True)
         raise SystemExit(2) from exc
+
+
+if __name__ == "__main__":
+    main()
