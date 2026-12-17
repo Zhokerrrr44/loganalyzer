@@ -21,6 +21,15 @@ from loganalyzer.storage.repositories import (
 
 
 class SqlAlchemyUnitOfWork:
+    session: Session
+    users: SqlUserRepository
+    tags: SqlTagRepository
+    logfiles: SqlLogFileRepository
+    requests: SqlRequestRepository
+    rules: SqlRuleRepository
+    incidents: SqlIncidentRepository
+    stats: SqlStatsRepository
+
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._factory = session_factory
 

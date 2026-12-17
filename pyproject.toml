@@ -30,7 +30,7 @@ dev = [
 ]
 
 [project.scripts]
-loganalyzer = "loganalyzer.cli:app"
+loganalyzer = "loganalyzer.cli:main"
 
 [build-system]
 requires = ["setuptools>=69"]
@@ -49,12 +49,13 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RUF", "T20", "PL", "S"]
-ignore = ["PLR0913", "PLR2004", "RUF001", "RUF002", "RUF003"]
+ignore = ["PLR0913", "PLR0917", "PLR2004", "RUF001", "RUF002", "RUF003", "S101"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "PLR2004", "S311"]
 "scripts/**" = ["S311", "T201"]
 "src/loganalyzer/storage/migrations/**" = ["E501"]
+"src/loganalyzer/seed.py" = ["S311"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -34,7 +34,9 @@ def upgrade() -> None:
     op.create_table(
         "log_files",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("owner_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "owner_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("filename", sa.String(255), nullable=False),
         sa.Column("checksum", sa.String(64), nullable=False),
         sa.Column("size_bytes", sa.BigInteger(), nullable=False),
@@ -46,14 +48,23 @@ def upgrade() -> None:
         sa.Column("uploaded_at", UtcDateTime(), nullable=False),
         sa.Column("processed_at", UtcDateTime()),
         sa.UniqueConstraint("owner_id", "checksum", name="uq_log_files_owner_checksum"),
-        sa.CheckConstraint("status IN ('pending', 'processing', 'processed', 'failed')", name="ck_log_files_status"),
-        sa.CheckConstraint("lines_rejected <= lines_processed", name="ck_log_files_rejected_le_processed"),
+        sa.CheckConstraint(
+            "status IN ('pending', 'processing', 'processed', 'failed')", name="ck_log_files_status"
+        ),
+        sa.CheckConstraint(
+            "lines_rejected <= lines_processed", name="ck_log_files_rejected_le_processed"
+        ),
     )
     op.create_index("ix_log_files_owner_id", "log_files", ["owner_id"])
     op.create_table(
         "requests",
         sa.Column("id", BigId, primary_key=True, autoincrement=True),
-        sa.Column("logfile_id", sa.Integer(), sa.ForeignKey("log_files.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "logfile_id",
+            sa.Integer(),
+            sa.ForeignKey("log_files.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("ts", UtcDateTime(), nullable=False),
         sa.Column("ip", sa.String(45), nullable=False),
         sa.Column("method", sa.String(10), nullable=False),
@@ -74,7 +85,9 @@ def upgrade() -> None:
     op.create_table(
         "rules",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("owner_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "owner_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("name", sa.String(100), nullable=False),
         sa.Column("kind", sa.String(32), nullable=False),
         sa.Column("threshold", sa.Integer(), nullable=False),
@@ -86,20 +99,32 @@ def upgrade() -> None:
         sa.CheckConstraint("threshold >= 1", name="ck_rules_threshold_positive"),
         sa.CheckConstraint("window_s BETWEEN 10 AND 86400", name="ck_rules_window_range"),
         sa.CheckConstraint(
-            "kind IN ('server_errors', 'client_errors', 'ip_burst', 'slow_requests')", name="ck_rules_kind"
+            "kind IN ('server_errors', 'client_errors', 'ip_burst', 'slow_requests')",
+            name="ck_rules_kind",
         ),
     )
     op.create_index("ix_rules_owner_id", "rules", ["owner_id"])
     op.create_table(
         "rule_tags",
-        sa.Column("rule_id", sa.Integer(), sa.ForeignKey("rules.id", ondelete="CASCADE"), primary_key=True),
-        sa.Column("tag_id", sa.Integer(), sa.ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True),
+        sa.Column(
+            "rule_id", sa.Integer(), sa.ForeignKey("rules.id", ondelete="CASCADE"), primary_key=True
+        ),
+        sa.Column(
+            "tag_id", sa.Integer(), sa.ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True
+        ),
     )
     op.create_table(
         "incidents",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("rule_id", sa.Integer(), sa.ForeignKey("rules.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("logfile_id", sa.Integer(), sa.ForeignKey("log_files.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "rule_id", sa.Integer(), sa.ForeignKey("rules.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "logfile_id",
+            sa.Integer(),
+            sa.ForeignKey("log_files.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("window_start", UtcDateTime(), nullable=False),
         sa.Column("window_end", UtcDateTime(), nullable=False),
         sa.Column("key", sa.String(64), nullable=False),
@@ -109,7 +134,9 @@ def upgrade() -> None:
         sa.Column("closed_at", UtcDateTime()),
         sa.Column("close_reason", sa.String(500)),
         sa.Column("closed_by", sa.Integer(), sa.ForeignKey("users.id", ondelete="SET NULL")),
-        sa.UniqueConstraint("rule_id", "logfile_id", "window_start", "key", name="uq_incidents_window"),
+        sa.UniqueConstraint(
+            "rule_id", "logfile_id", "window_start", "key", name="uq_incidents_window"
+        ),
         sa.CheckConstraint("status IN ('open', 'closed')", name="ck_incidents_status"),
         sa.CheckConstraint(
             "(status = 'open' AND closed_at IS NULL) OR "

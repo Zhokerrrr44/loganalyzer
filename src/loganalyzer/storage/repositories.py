@@ -4,9 +4,19 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
-from sqlalchemy import ColumnElement, Select, delete, func, select, update
+from sqlalchemy import (
+    ColumnElement,
+    CursorResult,
+    Select,
+    Table,
+    delete,
+    func,
+    insert,
+    select,
+    update,
+)
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -35,6 +45,7 @@ from loganalyzer.services.ports import IncidentFilter, RequestFilter, StatsScope
 from loganalyzer.storage.orm import IncidentRow, LogFileRow, RequestRow, RuleRow, TagRow, UserRow
 
 STREAM_CHUNK = 5000
+INCIDENTS = cast(Table, IncidentRow.__table__)
 
 
 def _now() -> datetime:
@@ -75,7 +86,9 @@ def _logfile(r: LogFileRow) -> LogFile:
 
 def _rule(r: RuleRow) -> Rule:
     cond = RuleCondition(RuleKind(r.kind), r.threshold, r.window_s, r.slow_ms)
-    return Rule(r.id, r.owner_id, r.name, cond, r.is_active, tuple(t.name for t in r.tags), r.created_at)
+    return Rule(
+        r.id, r.owner_id, r.name, cond, r.is_active, tuple(t.name for t in r.tags), r.created_at
+    )
 
 
 def _incident(r: IncidentRow) -> Incident:
@@ -101,7 +114,7 @@ def _entry(r: RequestRow) -> RequestEntry:
     )
 
 
-def _owned_files(owner_id: int) -> Select[tuple[int]]:
+def _owned_files(owner_id: int) -> Select[Any]:
     return select(LogFileRow.id).where(LogFileRow.owner_id == owner_id)
 
 
@@ -239,7 +252,7 @@ class SqlRequestRepository:
             }
             for r in records
         ]
-        self._s.execute(RequestRow.__table__.insert(), rows)
+        self._s.execute(insert(RequestRow), rows)
 
     def stream(self, logfile_id: int) -> Iterator[RequestEntry]:
         stmt = (
@@ -347,7 +360,10 @@ class SqlIncidentRepository:
         self._s = session
 
     def add_if_absent(self, logfile_id: int, detection: Detection, opened_at: datetime) -> bool:
-        """INSERT ... ON CONFLICT DO NOTHING за унікальним ключем вікна."""
+        """INSERT ... ON CONFLICT DO NOTHING RETURNING id за унікальним ключем вікна.
+
+        Повертає True, лише якщо рядок справді вставлено (RETURNING дає id).
+        """
         values = {
             "rule_id": detection.rule_id,
             "logfile_id": logfile_id,
@@ -359,15 +375,14 @@ class SqlIncidentRepository:
             "opened_at": opened_at,
         }
         keys = ["rule_id", "logfile_id", "window_start", "key"]
-        table = IncidentRow.__table__
-        if self._s.get_bind().dialect.name == "postgresql":
-            stmt: Any = postgresql.insert(table).values(values).on_conflict_do_nothing(
-                index_elements=keys
-            )
-        else:
-            stmt = sqlite.insert(table).values(values).on_conflict_do_nothing(index_elements=keys)
-        result = self._s.execute(stmt)
-        return bool(result.rowcount)  # type: ignore[attr-defined]
+        dialect = postgresql if self._s.get_bind().dialect.name == "postgresql" else sqlite
+        stmt = (
+            dialect.insert(INCIDENTS)
+            .values(values)
+            .on_conflict_do_nothing(index_elements=keys)
+            .returning(INCIDENTS.c.id)
+        )
+        return self._s.execute(stmt).first() is not None
 
     def get(self, incident_id: int) -> Incident | None:
         row = self._s.get(IncidentRow, incident_id, populate_existing=True)
@@ -407,7 +422,7 @@ class SqlIncidentRepository:
                 closed_by=incident.closed_by,
             )
         )
-        return result.rowcount == 1  # type: ignore[attr-defined]
+        return cast(CursorResult[Any], result).rowcount == 1
 
     def count_by_status(self, logfile_id: int) -> dict[IncidentStatus, int]:
         rows = self._s.execute(
