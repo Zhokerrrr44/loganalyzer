@@ -9,7 +9,12 @@ from loganalyzer.services.schemas import IncidentClose
 router = APIRouter(prefix="/api/v1/incidents", tags=["incidents"])
 
 
-@router.get("", response_model=PageOut[IncidentOut], responses=responses(401, 422))
+@router.get(
+    "",
+    response_model=PageOut[IncidentOut],
+    responses=responses(401, 422),
+    summary="Журнал інцидентів",
+)
 def list_incidents(
     user: CurrentUser,
     c: ContainerDep,
@@ -30,7 +35,12 @@ def list_incidents(
     return page_of(page, IncidentOut.of)
 
 
-@router.get("/{incident_id}", response_model=IncidentOut, responses=responses(401, 404))
+@router.get(
+    "/{incident_id}",
+    response_model=IncidentOut,
+    responses=responses(401, 404),
+    summary="Інцидент за ідентифікатором",
+)
 def get_incident(incident_id: int, user: CurrentUser, c: ContainerDep) -> IncidentOut:
     return IncidentOut.of(c.incidents.get(user, incident_id))
 

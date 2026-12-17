@@ -11,7 +11,12 @@ from loganalyzer.services.ports import RequestFilter
 router = APIRouter(prefix="/api/v1/requests", tags=["requests"])
 
 
-@router.get("", response_model=PageOut[RequestOut], responses=responses(401, 404, 422))
+@router.get(
+    "",
+    response_model=PageOut[RequestOut],
+    responses=responses(401, 404, 422),
+    summary="Перегляд запитів із фільтрами",
+)
 def search_requests(
     user: CurrentUser,
     c: ContainerDep,

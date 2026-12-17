@@ -46,6 +46,7 @@ def create_app(container: Container | None = None) -> FastAPI:
         "/healthz",
         response_model=HealthOut,
         tags=["health"],
+        summary="Перевірка працездатності",
         responses={503: {"model": HealthOut, "description": "База даних недоступна"}},
     )
     def healthz() -> JSONResponse:

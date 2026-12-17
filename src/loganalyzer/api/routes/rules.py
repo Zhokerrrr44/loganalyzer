@@ -28,21 +28,38 @@ def create_rule(
     return RuleOut.of(rule)
 
 
-@router.get("", response_model=PageOut[RuleOut], responses=responses(401, 422))
+@router.get(
+    "", response_model=PageOut[RuleOut], responses=responses(401, 422), summary="Перелік правил"
+)
 def list_rules(user: CurrentUser, c: ContainerDep, p: PageParams) -> PageOut[RuleOut]:
     return page_of(c.rules.list_page(user, p.page, p.page_size), RuleOut.of)
 
 
-@router.get("/{rule_id}", response_model=RuleOut, responses=responses(401, 404))
+@router.get(
+    "/{rule_id}",
+    response_model=RuleOut,
+    responses=responses(401, 404),
+    summary="Правило за ідентифікатором",
+)
 def get_rule(rule_id: int, user: CurrentUser, c: ContainerDep) -> RuleOut:
     return RuleOut.of(c.rules.get(user, rule_id))
 
 
-@router.patch("/{rule_id}", response_model=RuleOut, responses=responses(401, 404, 422))
+@router.patch(
+    "/{rule_id}",
+    response_model=RuleOut,
+    responses=responses(401, 404, 422),
+    summary="Зміна правила",
+)
 def update_rule(rule_id: int, body: RuleUpdate, user: CurrentUser, c: ContainerDep) -> RuleOut:
     return RuleOut.of(c.rules.update(user, rule_id, body))
 
 
-@router.delete("/{rule_id}", status_code=status.HTTP_204_NO_CONTENT, responses=responses(401, 404))
+@router.delete(
+    "/{rule_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=responses(401, 404),
+    summary="Видалення правила",
+)
 def delete_rule(rule_id: int, user: CurrentUser, c: ContainerDep) -> None:
     c.rules.delete(user, rule_id)
