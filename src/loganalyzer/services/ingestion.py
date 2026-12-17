@@ -74,7 +74,7 @@ class IngestionService:
         try:
             with self._storage.read_lines(Path(lf.stored_path), skip=lf.lines_processed) as lines:
                 records = parse_stream(lines, stats, start_line=lf.lines_processed)
-                for batch in batched(records, self._batch, strict=False):
+                for batch in batched(records, self._batch):
                     detections = [d for rec in batch for d in detector.feed(rec)]
                     created += self._commit_batch(lf.id, batch, detections, stats, final=False)
             created += self._commit_batch(lf.id, (), detector.flush(), stats, final=True)

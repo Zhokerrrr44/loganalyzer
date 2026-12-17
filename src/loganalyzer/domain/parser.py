@@ -20,7 +20,7 @@ MAX_UA_LEN = 512
 REJECTED_SAMPLES = 5
 
 _LINE_RE = re.compile(
-    r'^(?P<ip>[0-9A-Fa-f:.]+) \S+ \S+ \[(?P<ts>[^\]]+)\] '
+    r"^(?P<ip>[0-9A-Fa-f:.]+) \S+ \S+ \[(?P<ts>[^\]]+)\] "
     r'"(?P<method>[A-Z]{3,10}) (?P<target>\S+) (?P<proto>HTTP/[0-9.]+)" '
     r"(?P<status>\d{3}) (?P<size>\d+|-) "
     r'"(?P<referer>[^"]*)" "(?P<ua>[^"]*)"'
@@ -111,7 +111,9 @@ class ParseStats:
             self.rejected_lines.append(line_no)
 
 
-def parse_stream(lines: Iterable[str], stats: ParseStats, start_line: int = 0) -> Iterator[LogRecord]:
+def parse_stream(
+    lines: Iterable[str], stats: ParseStats, start_line: int = 0
+) -> Iterator[LogRecord]:
     """Ледачий етап конвеєра: рядок -> LogRecord; биті рядки рахуються й пропускаються."""
     for line_no, line in enumerate(lines, start=start_line + 1):
         stats.total += 1

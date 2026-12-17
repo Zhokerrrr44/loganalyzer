@@ -8,9 +8,7 @@ from loganalyzer.services.ports import PasswordHasher, TokenCodec, UnitOfWorkFac
 
 
 class AuthService:
-    def __init__(
-        self, uow: UnitOfWorkFactory, hasher: PasswordHasher, tokens: TokenCodec
-    ) -> None:
+    def __init__(self, uow: UnitOfWorkFactory, hasher: PasswordHasher, tokens: TokenCodec) -> None:
         self._uow = uow
         self._hasher = hasher
         self._tokens = tokens
