@@ -151,6 +151,7 @@ class LogFile:
     uploaded_at: datetime
     processed_at: datetime | None
     error: str | None = None
+    stored_path: str = ""
 
     @property
     def lines_accepted(self) -> int:
