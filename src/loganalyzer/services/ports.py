@@ -138,13 +138,22 @@ class StatsRepository(Protocol):
 
 
 class UnitOfWork(Protocol):
-    users: UserRepository
-    tags: TagRepository
-    logfiles: LogFileRepository
-    requests: RequestRepository
-    rules: RuleRepository
-    incidents: IncidentRepository
-    stats: StatsRepository
+    """Межа транзакції: репозиторії працюють в одній сесії до commit/rollback."""
+
+    @property
+    def users(self) -> UserRepository: ...
+    @property
+    def tags(self) -> TagRepository: ...
+    @property
+    def logfiles(self) -> LogFileRepository: ...
+    @property
+    def requests(self) -> RequestRepository: ...
+    @property
+    def rules(self) -> RuleRepository: ...
+    @property
+    def incidents(self) -> IncidentRepository: ...
+    @property
+    def stats(self) -> StatsRepository: ...
 
     def __enter__(self) -> Self: ...
     def __exit__(
