@@ -1,0 +1,18 @@
+Limit  (cost=6395.46..6401.29 rows=50 width=30) (actual time=13.049..14.571 rows=50 loops=1)
+  Buffers: shared hit=4426
+  ->  Gather Merge  (cost=6395.46..6542.24 rows=1258 width=30) (actual time=13.047..14.564 rows=50 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=4426
+        ->  Sort  (cost=5395.44..5397.01 rows=629 width=30) (actual time=8.570..8.571 rows=17 loops=3)
+              Sort Key: ts, id
+              Sort Method: top-N heapsort  Memory: 31kB
+              Buffers: shared hit=4426
+              Worker 0:  Sort Method: quicksort  Memory: 25kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 31kB
+              ->  Parallel Seq Scan on requests  (cost=0.00..5374.54 rows=629 width=30) (actual time=2.403..8.462 rows=500 loops=3)
+                    Filter: ((ip)::text = '198.51.100.77'::text)
+                    Rows Removed by Filter: 65967
+                    Buffers: shared hit=4336
+Planning Time: 0.084 ms
+Execution Time: 14.592 ms

@@ -1,0 +1,18 @@
+Limit  (cost=6822.64..6828.47 rows=50 width=43) (actual time=12.811..12.864 rows=50 loops=1)
+  Buffers: shared hit=4426
+  ->  Gather Merge  (cost=6822.64..7052.02 rows=1966 width=43) (actual time=12.810..12.859 rows=50 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=4426
+        ->  Sort  (cost=5822.61..5825.07 rows=983 width=43) (actual time=6.809..6.812 rows=33 loops=3)
+              Sort Key: ts, id
+              Sort Method: top-N heapsort  Memory: 28kB
+              Buffers: shared hit=4426
+              Worker 0:  Sort Method: top-N heapsort  Memory: 28kB
+              Worker 1:  Sort Method: quicksort  Memory: 25kB
+              ->  Parallel Seq Scan on requests  (cost=0.00..5789.96 rows=983 width=43) (actual time=1.862..6.634 rows=827 loops=3)
+                    Filter: ((ts >= '2026-11-10 11:40:00+02'::timestamp with time zone) AND (ts < '2026-11-10 11:45:00+02'::timestamp with time zone) AND (logfile_id = '1'::smallint))
+                    Rows Removed by Filter: 65640
+                    Buffers: shared hit=4336
+Planning Time: 0.080 ms
+Execution Time: 12.898 ms

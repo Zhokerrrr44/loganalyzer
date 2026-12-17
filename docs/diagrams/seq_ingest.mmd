@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant A as API
+    participant FS as LocalLogStorage
+    participant IS as IngestionService
+    participant P as parse_stream / WindowDetector
+    participant DB as PostgreSQL
+
+    U->>A: POST /api/v1/logfiles (multipart)
+    A->>FS: store(chunks) — запис частинами по 1 МБ + SHA-256
+    A->>IS: register(user, stored)
+    IS->>DB: SELECT log_files WHERE owner_id, checksum
+    alt файл уже є
+        IS-->>A: наявний запис → 200
+    else новий
+        IS->>DB: INSERT log_files (pending), COMMIT
+        A-->>U: 201 Created, Location
+        A->>IS: BackgroundTasks: process(id)
+        IS->>DB: активні правила власника, status=processing
+        loop пакет по 5000 рядків
+            IS->>FS: read_lines(skip=lines_processed)
+            FS-->>P: рядки (ледачий ітератор)
+            P-->>IS: записи + спрацювання закритих вікон
+            IS->>DB: BEGIN → INSERT requests (пакет)<br/>→ INSERT incidents ON CONFLICT DO NOTHING<br/>→ UPDATE log_files.lines_processed → COMMIT
+        end
+        IS->>DB: flush вікон, status=processed, COMMIT
+    end

@@ -1,0 +1,12 @@
+Limit  (cost=1.97..80.10 rows=50 width=43) (actual time=0.015..0.026 rows=50 loops=1)
+  Buffers: shared hit=5
+  ->  Incremental Sort  (cost=1.97..2552.42 rows=1632 width=43) (actual time=0.015..0.023 rows=50 loops=1)
+        Sort Key: ts, id
+        Presorted Key: ts
+        Full-sort Groups: 2  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+        Buffers: shared hit=5
+        ->  Index Scan using ix_requests_logfile_ts on requests  (cost=0.42..2479.58 rows=1632 width=43) (actual time=0.005..0.011 rows=62 loops=1)
+              Index Cond: ((logfile_id = '1'::smallint) AND (ts >= '2026-11-10 11:40:00+02'::timestamp with time zone) AND (ts < '2026-11-10 11:45:00+02'::timestamp with time zone))
+              Buffers: shared hit=5
+Planning Time: 0.027 ms
+Execution Time: 0.032 ms

@@ -1,0 +1,47 @@
+{
+  "GET /requests?status=503": {
+    "p50_ms": 7.94,
+    "p95_ms": 9.53,
+    "max_ms": 10.12
+  },
+  "GET /requests?path=/login&page=20": {
+    "p50_ms": 19.48,
+    "p95_ms": 26.89,
+    "max_ms": 32.83
+  },
+  "GET /stats/status-codes": {
+    "p50_ms": 22.83,
+    "p95_ms": 26.34,
+    "max_ms": 48.02
+  },
+  "GET /stats/top-paths?by=avg_ms": {
+    "p50_ms": 44.2,
+    "p95_ms": 51.48,
+    "max_ms": 63.13
+  },
+  "GET /logfiles/{id}/report": {
+    "p50_ms": 94.8,
+    "p95_ms": 101.65,
+    "max_ms": 102.69
+  },
+  "POST /rules (повтор, ідемпотентно)": {
+    "p50_ms": 6.18,
+    "p95_ms": 8.57,
+    "max_ms": 82.3
+  },
+  "POST /incidents/{id}/close (перше закриття)": {
+    "p50_ms": 5.45,
+    "p95_ms": 6.69,
+    "max_ms": 9.61
+  },
+  "POST /incidents/{id}/close (повтор)": {
+    "p50_ms": 5.98,
+    "p95_ms": 7.35,
+    "max_ms": 8.47
+  },
+  "POST /logfiles/{id}/analyze (200k)": {
+    "seconds": 3.67,
+    "logfile_id": 1,
+    "incidents_created": 0
+  }
+}

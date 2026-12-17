@@ -1,0 +1,21 @@
+{
+  "rows": 199400,
+  "before_ms": {
+    "filter_status": 16.632,
+    "filter_period": 12.898,
+    "filter_ip": 14.592,
+    "status_codes": 24.69
+  },
+  "after_ms": {
+    "filter_status": 0.186,
+    "filter_period": 0.032,
+    "filter_ip": 0.381,
+    "status_codes": 15.436
+  },
+  "speedup": {
+    "filter_status": 89.4,
+    "filter_period": 403.1,
+    "filter_ip": 38.3,
+    "status_codes": 1.6
+  }
+}

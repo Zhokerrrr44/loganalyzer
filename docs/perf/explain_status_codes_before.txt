@@ -1,0 +1,24 @@
+Finalize GroupAggregate  (cost=6790.21..6792.49 rows=9 width=10) (actual time=21.956..24.652 rows=9 loops=1)
+  Group Key: status
+  Buffers: shared hit=4350
+  ->  Gather Merge  (cost=6790.21..6792.31 rows=18 width=10) (actual time=21.950..24.643 rows=27 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=4350
+        ->  Sort  (cost=5790.19..5790.21 rows=9 width=10) (actual time=18.162..18.164 rows=9 loops=3)
+              Sort Key: status
+              Sort Method: quicksort  Memory: 25kB
+              Buffers: shared hit=4350
+              Worker 0:  Sort Method: quicksort  Memory: 25kB
+              Worker 1:  Sort Method: quicksort  Memory: 25kB
+              ->  Partial HashAggregate  (cost=5789.96..5790.05 rows=9 width=10) (actual time=18.143..18.145 rows=9 loops=3)
+                    Group Key: status
+                    Batches: 1  Memory Usage: 24kB
+                    Buffers: shared hit=4336
+                    Worker 0:  Batches: 1  Memory Usage: 24kB
+                    Worker 1:  Batches: 1  Memory Usage: 24kB
+                    ->  Parallel Seq Scan on requests  (cost=0.00..5374.54 rows=83083 width=2) (actual time=0.008..8.065 rows=66467 loops=3)
+                          Filter: (logfile_id = '1'::smallint)
+                          Buffers: shared hit=4336
+Planning Time: 0.092 ms
+Execution Time: 24.690 ms

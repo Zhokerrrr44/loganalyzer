@@ -1,0 +1,37 @@
+sequenceDiagram
+    autonumber
+    actor U as Користувач
+    participant A as API (FastAPI)
+    participant IS as IncidentService
+    participant D as Incident (домен)
+    participant R as IncidentRepository
+    participant DB as PostgreSQL
+
+    U->>A: POST /api/v1/incidents/42/close {reason}
+    A->>A: валідація Pydantic, JWT → User
+    A->>IS: close(user, 42, reason)
+    IS->>R: get(42), get_owner_id(42)
+    R->>DB: SELECT ... (BEGIN)
+    DB-->>R: рядок інциденту
+    alt чужий або відсутній
+        IS-->>A: NotFoundError → 404
+    end
+    IS->>D: close(reason, now, user.id)
+    alt уже закрито з тією самою причиною
+        D-->>IS: False (без змін)
+        IS-->>A: 200, поточний стан
+    else закрито з іншою причиною
+        D-->>IS: ConflictError → 409
+    else відкритий
+        D-->>IS: True (стан closed у пам'яті)
+        IS->>R: close_if_open(incident)
+        R->>DB: UPDATE incidents SET status='closed', ... WHERE id=42 AND status='open'
+        alt змінено 1 рядок
+            IS->>DB: COMMIT
+            IS-->>A: 200, closed
+        else 0 рядків (паралельний запит встиг раніше)
+            IS->>DB: ROLLBACK, перечитування
+            IS->>D: close(...) повторно → False або 409
+        end
+    end
+    A-->>U: application/json або problem+json, X-Request-ID

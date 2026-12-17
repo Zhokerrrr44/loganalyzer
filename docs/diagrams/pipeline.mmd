@@ -1,0 +1,9 @@
+flowchart LR
+    SRC["access.log / .gz<br/>(API, CLI, URL, каталог)"] --> RD["read_lines<br/>ледаче читання,<br/>islice(skip)"]
+    RD --> PS["parse_stream<br/>regex + ручний розбір часу"]
+    PS -- "битий рядок" --> RJ["ParseStats.reject<br/>лічильник + перші 5 номерів"]
+    PS --> BT["batched(5000)"]
+    BT --> WD["WindowDetector.feed<br/>лічильники відкритих вікон"]
+    BT --> TX["транзакція пакета"]
+    WD -- "закриті вікна > порогу" --> TX
+    TX --> DB[("requests · incidents ·<br/>log_files.lines_processed")]

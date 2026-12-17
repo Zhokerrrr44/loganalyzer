@@ -1,0 +1,38 @@
+flowchart TB
+    subgraph L4["Інтерфейси"]
+        direction LR
+        API["api/ — FastAPI<br/>маршрути, problem+json, X-Request-ID"]
+        CLI["cli.py — Typer<br/>seed · ingest · fetch · watch · report"]
+    end
+    BOOT["bootstrap.py — точка збирання (composition root)<br/>створює адаптери й передає їх у конструктори сервісів"]
+    subgraph L3["Сервіси"]
+        direction LR
+        S["сценарії: ingestion · rules · incidents · reports · auth"]
+        P["ports.py — протоколи:<br/>UnitOfWork · LogStorage · LogFetcher · Clock"]
+    end
+    subgraph L2["Адаптери"]
+        direction LR
+        ST["storage/ — SQLAlchemy 2.0,<br/>репозиторії, UoW, Alembic"]
+        SR["sources/ — файли (gzip, SHA-256),<br/>httpx з повторами"]
+    end
+    subgraph L1["Домен — чистий Python, без зовнішніх бібліотек"]
+        D["models · parser · detection · errors"]
+    end
+    L4 --> BOOT
+    BOOT --> L3
+    L4 -- "виклики сценаріїв" --> L3
+    L3 --> L1
+    L2 -. "реалізують протоколи" .-> P
+    L2 --> L1
+    BOOT -. "створює" .-> L2
+
+    classDef dom fill:#e8f5e9,stroke:#2e7d32,color:#1b1b1b
+    classDef svc fill:#e3f2fd,stroke:#1565c0,color:#1b1b1b
+    classDef ad fill:#fff3e0,stroke:#ef6c00,color:#1b1b1b
+    classDef inf fill:#f3e5f5,stroke:#6a1b9a,color:#1b1b1b
+    classDef boot fill:#f5f5f5,stroke:#616161,color:#1b1b1b
+    class D dom
+    class S,P svc
+    class ST,SR ad
+    class API,CLI inf
+    class BOOT boot

@@ -1,0 +1,10 @@
+flowchart LR
+    C["Клієнт<br/>(браузер, curl, CLI)"] -- HTTPS --> PX["Caddy / Render edge<br/>TLS Let's Encrypt"]
+    PX -- HTTP :8000 --> API["api<br/>uvicorn + FastAPI<br/>(non-root, HEALTHCHECK /healthz)"]
+    MG["migrate (одноразово)<br/>db upgrade && seed"] --> DB
+    API --> DB[("db<br/>PostgreSQL 16<br/>volume pgdata")]
+    COL["collector (profile)<br/>watch /logs"] --> DB
+    NG[/"журнали Nginx<br/>(read-only)"/] --> COL
+    API --- UP[("volume uploads")]
+    COL --- UP
+    BK["scripts/backup.sh<br/>pg_dump -Fc"] -.-> DB

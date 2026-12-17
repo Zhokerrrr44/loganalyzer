@@ -1,0 +1,8 @@
+{
+  "lines": 200000,
+  "before_s": 1.954,
+  "after_s": 0.806,
+  "before_lines_per_s": 102355,
+  "after_lines_per_s": 248076,
+  "speedup": 2.42
+}
