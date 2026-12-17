@@ -11,6 +11,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.requests import Request
 from starlette.responses import Response
 
+from loganalyzer.api.errors import internal_error
 from loganalyzer.logging_setup import request_id_var
 
 log = logging.getLogger("loganalyzer.access")
@@ -26,7 +27,10 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         token = request_id_var.set(rid)
         started = time.perf_counter()
         try:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception:  # непередбачена помилка: 500 без трасування стека
+                response = internal_error(request)
             response.headers[HEADER] = rid
             log.info(
                 "request completed",

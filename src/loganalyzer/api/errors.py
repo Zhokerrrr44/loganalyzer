@@ -63,6 +63,18 @@ def problem(
     )
 
 
+def internal_error(request: Request) -> JSONResponse:
+    """Відповідь 500 без трасування стека: деталі — лише в журналі за request_id."""
+    log.exception("unhandled error")
+    return problem(
+        500,
+        "internal-error",
+        "Внутрішня помилка",
+        "сталася непередбачена помилка; зверніться до підтримки з request_id",
+        request,
+    )
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
@@ -89,18 +101,6 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         code = {404: "not-found", 405: "method-not-allowed"}.get(exc.status_code, "http-error")
         return problem(exc.status_code, code, "Помилка HTTP", str(exc.detail), request)
-
-    @app.exception_handler(Exception)
-    async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
-        # Трасування стека — лише в журнал, клієнт отримує ідентифікатор запиту.
-        log.exception("unhandled error")
-        return problem(
-            500,
-            "internal-error",
-            "Внутрішня помилка",
-            "сталася непередбачена помилка; зверніться до підтримки з request_id",
-            request,
-        )
 
 
 type OpenApiResponses = dict[int | str, dict[str, Any]]

@@ -313,7 +313,8 @@ class SqlRuleRepository:
     def _tags(self, tag_ids: Sequence[int]) -> list[TagRow]:
         if not tag_ids:
             return []
-        return list(self._s.scalars(select(TagRow).where(TagRow.id.in_(tag_ids))))
+        stmt = select(TagRow).where(TagRow.id.in_(tag_ids)).order_by(TagRow.name)
+        return list(self._s.scalars(stmt))
 
     def get(self, rule_id: int) -> Rule | None:
         row = self._s.get(RuleRow, rule_id)

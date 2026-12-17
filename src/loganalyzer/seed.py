@@ -201,6 +201,8 @@ def generate_lines(
     ips = _ip_pool(rng, 3000)
     anomalies = list(_anomalies(rng))
     n_broken = int(lines * broken_ratio)
+    if len(anomalies) > lines - n_broken:  # малий файл: беремо частину аномалій
+        anomalies = rng.sample(anomalies, lines - n_broken)
     n_base = max(lines - len(anomalies) - n_broken, 0)
     events = sorted([*_base_events(rng, n_base, ips), *anomalies], key=lambda e: e[0])
     broken_at = set(rng.sample(range(len(events)), min(n_broken, len(events))))
