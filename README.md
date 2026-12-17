@@ -81,7 +81,7 @@ loganalyzer serve                                   # http://127.0.0.1:8000/docs
 ```bash
 make lint   # ruff check + ruff format --check + mypy --strict
 make test   # pytest (SQLite); DATABASE_URL_TEST=postgresql+psycopg://... pytest — на PostgreSQL
-make cov    # звіт покриття (поріг 70 %, фактично ≈97 %)
+make cov    # звіт покриття (поріг 70 %, фактично ≈98 %)
 ```
 
 ## Розгортання

@@ -46,7 +46,8 @@ services:
     build: .
     env_file: .env
     profiles: ["collector"]
-    command: ["watch", "/logs", "--interval", "60", "--user", "demo@example.com"]
+    command:
+      ["watch", "/logs", "--interval", "60", "--user", "demo@example.com"]
     volumes:
       - uploads:/app/data
       - ${NGINX_LOG_DIR:-./data/nginx}:/logs:ro

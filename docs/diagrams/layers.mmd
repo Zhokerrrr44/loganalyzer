@@ -1,30 +1,33 @@
-flowchart TB
+flowchart LR
     subgraph L4["Інтерфейси"]
-        direction LR
-        API["api/ — FastAPI<br/>маршрути, problem+json, X-Request-ID"]
-        CLI["cli.py — Typer<br/>seed · ingest · fetch · watch · report"]
+        API["api/ — FastAPI<br/>маршрути, problem+json,<br/>X-Request-ID"]
+        CLI["cli.py — Typer<br/>seed · ingest · fetch<br/>watch · report"]
     end
-    BOOT["bootstrap.py — точка збирання (composition root)<br/>створює адаптери й передає їх у конструктори сервісів"]
     subgraph L3["Сервіси"]
-        direction LR
-        S["сценарії: ingestion · rules · incidents · reports · auth"]
-        P["ports.py — протоколи:<br/>UnitOfWork · LogStorage · LogFetcher · Clock"]
+        S["сценарії:<br/>ingestion · rules · incidents<br/>reports · auth"]
+        P["ports.py — протоколи:<br/>UnitOfWork · LogStorage<br/>LogFetcher · Clock"]
+    end
+    subgraph L1["Домен"]
+        D["models · parser<br/>detection · errors<br/>(лише stdlib)"]
     end
     subgraph L2["Адаптери"]
-        direction LR
-        ST["storage/ — SQLAlchemy 2.0,<br/>репозиторії, UoW, Alembic"]
-        SR["sources/ — файли (gzip, SHA-256),<br/>httpx з повторами"]
+        ST["storage/ — SQLAlchemy,<br/>репозиторії, UoW, Alembic"]
+        SR["sources/ — файли, gzip,<br/>SHA-256; httpx"]
     end
-    subgraph L1["Домен — чистий Python, без зовнішніх бібліотек"]
-        D["models · parser · detection · errors"]
-    end
-    L4 --> BOOT
-    BOOT --> L3
-    L4 -- "виклики сценаріїв" --> L3
-    L3 --> L1
-    L2 -. "реалізують протоколи" .-> P
-    L2 --> L1
-    BOOT -. "створює" .-> L2
+    BOOT["bootstrap.py<br/>composition root"]
+    API --> S
+    CLI --> S
+    S --> D
+    S --> P
+    ST -. "реалізує" .-> P
+    SR -. "реалізує" .-> P
+    ST --> D
+    SR --> D
+    BOOT -. "створює" .-> ST
+    BOOT -. "створює" .-> SR
+    BOOT -. "створює" .-> S
+    API --> BOOT
+    CLI --> BOOT
 
     classDef dom fill:#e8f5e9,stroke:#2e7d32,color:#1b1b1b
     classDef svc fill:#e3f2fd,stroke:#1565c0,color:#1b1b1b

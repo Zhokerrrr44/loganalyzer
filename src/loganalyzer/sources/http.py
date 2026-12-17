@@ -82,21 +82,12 @@ class HttpLogFetcher:
                     self._retry_after(exc.response)
                     or self._base_delay * 2**attempt
                 )
-            except (
-                httpx.TransportError
-            ) as exc:  # таймаут, обрив з'єднання, DNS
+            except httpx.TransportError as exc:
+                # таймаут, обрив з'єднання, помилка DNS
                 last_error = type(exc).__name__
                 delay = self._base_delay * 2**attempt
             if attempt < self._retries:
-                log.info(
-                    "retrying fetch",
-                    extra={
-                        "url": url,
-                        "attempt": attempt + 1,
-                        "delay_s": delay,
-                        "error": last_error,
-                    },
-                )
+                log.info("retry", extra={"url": url, "delay_s": delay})
                 await self._sleep(delay)
         raise SourceUnavailableError(
             f"{url}: {last_error} після {self._retries + 1} спроб"

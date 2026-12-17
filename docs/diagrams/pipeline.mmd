@@ -1,9 +1,17 @@
-flowchart LR
-    SRC["access.log / .gz<br/>(API, CLI, URL, каталог)"] --> RD["read_lines<br/>ледаче читання,<br/>islice(skip)"]
-    RD --> PS["parse_stream<br/>regex + ручний розбір часу"]
-    PS -- "битий рядок" --> RJ["ParseStats.reject<br/>лічильник + перші 5 номерів"]
-    PS --> BT["batched(5000)"]
-    BT --> WD["WindowDetector.feed<br/>лічильники відкритих вікон"]
-    BT --> TX["транзакція пакета"]
-    WD -- "закриті вікна > порогу" --> TX
-    TX --> DB[("requests · incidents ·<br/>log_files.lines_processed")]
+flowchart TB
+    subgraph R1[" "]
+        direction LR
+        SRC["access.log / .gz<br/>(API, CLI, URL, каталог)"] --> RD["read_lines<br/>ледаче читання, islice(skip)"]
+        RD --> PS["parse_stream<br/>regex + ручний розбір часу"]
+        PS -- "битий рядок" --> RJ["ParseStats.reject<br/>лічильник + номери рядків"]
+    end
+    subgraph R2[" "]
+        direction LR
+        BT["batched(5000)"] --> WD["WindowDetector.feed<br/>лічильники відкритих вікон"]
+        WD -- "закриті вікна понад поріг" --> TX["транзакція пакета"]
+        BT --> TX
+        TX --> DB[("requests · incidents ·<br/>lines_processed")]
+    end
+    PS --> BT
+    style R1 fill:#ffffff,stroke:#ffffff
+    style R2 fill:#ffffff,stroke:#ffffff
