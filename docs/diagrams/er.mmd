@@ -1,0 +1,76 @@
+erDiagram
+    users ||--o{ log_files : "owner_id"
+    users ||--o{ rules : "owner_id"
+    users |o--o{ incidents : "closed_by"
+    log_files ||--o{ requests : "logfile_id"
+    log_files ||--o{ incidents : "logfile_id"
+    rules ||--o{ incidents : "rule_id"
+    rules ||--o{ rule_tags : "rule_id"
+    tags ||--o{ rule_tags : "tag_id"
+
+    users {
+        int id PK
+        varchar email UK
+        varchar password_hash
+        varchar role "user | admin"
+        timestamptz created_at
+    }
+    log_files {
+        int id PK
+        int owner_id FK
+        varchar filename
+        char checksum "UK(owner_id, checksum)"
+        bigint size_bytes
+        varchar stored_path
+        varchar status "pending|processing|processed|failed"
+        int lines_processed "позиція обробки"
+        int lines_rejected
+        timestamptz uploaded_at
+        timestamptz processed_at
+    }
+    requests {
+        bigint id PK
+        int logfile_id FK
+        timestamptz ts
+        varchar ip
+        varchar method
+        varchar path
+        smallint status
+        bigint size_bytes
+        float duration_ms
+        varchar user_agent
+    }
+    rules {
+        int id PK
+        int owner_id FK
+        varchar name "UK(owner_id, name)"
+        varchar kind
+        int threshold
+        int window_s
+        int slow_ms
+        bool is_active
+        timestamptz created_at
+    }
+    tags {
+        int id PK
+        varchar name UK
+        varchar description
+    }
+    rule_tags {
+        int rule_id PK,FK
+        int tag_id PK,FK
+    }
+    incidents {
+        int id PK
+        int rule_id FK
+        int logfile_id FK
+        timestamptz window_start "UK(rule_id, logfile_id, window_start, key)"
+        timestamptz window_end
+        varchar key "IP або порожньо"
+        int hits
+        varchar status "open | closed"
+        timestamptz opened_at
+        timestamptz closed_at
+        varchar close_reason
+        int closed_by FK
+    }
