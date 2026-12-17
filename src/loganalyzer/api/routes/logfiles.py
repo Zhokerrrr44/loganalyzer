@@ -50,32 +50,55 @@ async def upload(
     return LogFileOut.of(lf)
 
 
-@router.get("", response_model=PageOut[LogFileOut], responses=responses(401, 422))
+@router.get(
+    "",
+    response_model=PageOut[LogFileOut],
+    responses=responses(401, 422),
+    summary="Перелік файлів журналу",
+)
 def list_logfiles(user: CurrentUser, c: ContainerDep, p: PageParams) -> PageOut[LogFileOut]:
     """Користувач бачить власні файли, адміністратор — усі."""
     return page_of(c.logfiles.list_page(user, p.page, p.page_size), LogFileOut.of)
 
 
-@router.get("/{logfile_id}", response_model=LogFileOut, responses=responses(401, 404))
+@router.get(
+    "/{logfile_id}",
+    response_model=LogFileOut,
+    responses=responses(401, 404),
+    summary="Файл за ідентифікатором",
+)
 def get_logfile(logfile_id: int, user: CurrentUser, c: ContainerDep) -> LogFileOut:
     return LogFileOut.of(c.logfiles.get(user, logfile_id))
 
 
 @router.delete(
-    "/{logfile_id}", status_code=status.HTTP_204_NO_CONTENT, responses=responses(401, 404)
+    "/{logfile_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=responses(401, 404),
+    summary="Видалення файлу",
 )
 def delete_logfile(logfile_id: int, user: CurrentUser, c: ContainerDep) -> None:
     c.logfiles.delete(user, logfile_id)
 
 
-@router.post("/{logfile_id}/analyze", response_model=AnalyzeOut, responses=responses(401, 404, 409))
+@router.post(
+    "/{logfile_id}/analyze",
+    response_model=AnalyzeOut,
+    responses=responses(401, 404, 409),
+    summary="Повторний аналіз файлу правилами",
+)
 def analyze(logfile_id: int, user: CurrentUser, c: ContainerDep) -> AnalyzeOut:
     """Повторно застосовує активні правила; дублі інцидентів не створюються."""
     created = c.ingestion.reanalyze(user, logfile_id)
     return AnalyzeOut(logfile_id=logfile_id, incidents_created=created)
 
 
-@router.get("/{logfile_id}/report", response_model=FileReportOut, responses=responses(401, 404))
+@router.get(
+    "/{logfile_id}/report",
+    response_model=FileReportOut,
+    responses=responses(401, 404),
+    summary="Звіт за файлом",
+)
 def report(logfile_id: int, user: CurrentUser, c: ContainerDep) -> FileReportOut:
     """Звіт за файлом: коди станів, найповільніші шляхи, пікові хвилини."""
     return FileReportOut.of(c.reports.file_report(user, logfile_id))

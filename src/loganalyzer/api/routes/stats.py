@@ -14,7 +14,10 @@ To = Annotated[datetime | None, Query(alias="to")]
 
 
 @router.get(
-    "/status-codes", response_model=list[StatusCountOut], responses=responses(401, 404, 422)
+    "/status-codes",
+    response_model=list[StatusCountOut],
+    responses=responses(401, 404, 422),
+    summary="Розподіл кодів станів",
 )
 def status_codes(
     user: CurrentUser,
@@ -28,7 +31,12 @@ def status_codes(
     return [StatusCountOut.of(r) for r in rows]
 
 
-@router.get("/top-paths", response_model=list[PathStatOut], responses=responses(401, 404, 422))
+@router.get(
+    "/top-paths",
+    response_model=list[PathStatOut],
+    responses=responses(401, 404, 422),
+    summary="Топ шляхів",
+)
 def top_paths(
     user: CurrentUser,
     c: ContainerDep,
@@ -52,7 +60,12 @@ def top_paths(
     return [PathStatOut.of(r) for r in rows]
 
 
-@router.get("/load", response_model=LoadOut, responses=responses(401, 404, 422))
+@router.get(
+    "/load",
+    response_model=LoadOut,
+    responses=responses(401, 404, 422),
+    summary="Навантаження по хвилинах",
+)
 def load(
     user: CurrentUser,
     c: ContainerDep,

@@ -48,7 +48,23 @@ SEED_RULES = (
 def _container() -> Container:
     settings = get_settings()
     configure_logging(settings.log_level)
-    return build_container(settings)
+    container = build_container(settings)
+    _opened.append(container)
+    return container
+
+
+_opened: list[Container] = []
+
+
+@app.callback()
+def _lifecycle(ctx: typer.Context) -> None:
+    """З'єднання з БД, відкриті командою, закриваються після її завершення."""
+
+    def close_all() -> None:
+        while _opened:
+            _opened.pop().engine.dispose()
+
+    ctx.call_on_close(close_all)
 
 
 def _echo_result(r: ProcessResult, created: bool) -> None:
