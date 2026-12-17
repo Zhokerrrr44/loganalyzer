@@ -30,7 +30,20 @@ _LINE_RE = re.compile(
 _MONTHS = {
     m: i
     for i, m in enumerate(
-        ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+        (
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
+        ),
         start=1,
     )
 }
@@ -44,14 +57,21 @@ def parse_time_local(value: str) -> datetime:
     профілювання показало, що strptime займав більшу частину часу розбору
     (див. розділ 4.3 пояснювальної записки).
     """
-    if len(value) != 26 or value[2] != "/" or value[6] != "/" or value[20] != " ":
+    if (
+        len(value) != 26
+        or value[2] != "/"
+        or value[6] != "/"
+        or value[20] != " "
+    ):
         raise LineParseError(f"bad timestamp: {value!r}")
     try:
         month = _MONTHS[value[3:6]]
         tz = _TZ_CACHE.get(value[21:])
         if tz is None:
             sign = -1 if value[21] == "-" else 1
-            offset = timedelta(hours=int(value[22:24]), minutes=int(value[24:26]))
+            offset = timedelta(
+                hours=int(value[22:24]), minutes=int(value[24:26])
+            )
             tz = timezone(sign * offset)
             _TZ_CACHE[value[21:]] = tz
         local = datetime(
@@ -114,7 +134,9 @@ class ParseStats:
 def parse_stream(
     lines: Iterable[str], stats: ParseStats, start_line: int = 0
 ) -> Iterator[LogRecord]:
-    """Ледачий етап конвеєра: рядок -> LogRecord; биті рядки рахуються й пропускаються."""
+    """Ледачий етап конвеєра: рядок -> LogRecord; биті рядки рахуються й
+    пропускаються.
+    """
     for line_no, line in enumerate(lines, start=start_line + 1):
         stats.total += 1
         if not line.strip():

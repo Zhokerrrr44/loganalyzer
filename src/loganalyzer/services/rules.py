@@ -35,10 +35,13 @@ class RuleService:
             existing = uow.rules.get_by_name(actor.id, data.name)
             if existing is None:
                 try:
-                    rule = uow.rules.add(actor.id, data.name, condition, tag_ids)
+                    rule = uow.rules.add(
+                        actor.id, data.name, condition, tag_ids
+                    )
                     uow.commit()
                 except ConflictError:
-                    # Паралельний запит встиг створити правило з тією самою назвою.
+                    # Паралельний запит встиг створити правило з тією самою
+                    # назвою.
                     uow.rollback()
                     existing = uow.rules.get_by_name(actor.id, data.name)
                     if existing is None:
@@ -48,7 +51,9 @@ class RuleService:
                     return rule, True
         if existing.same_definition(condition, tags):
             return existing, False
-        raise ConflictError(f"правило «{data.name}» вже існує з іншим визначенням")
+        raise ConflictError(
+            f"правило «{data.name}» вже існує з іншим визначенням"
+        )
 
     def list_page(self, actor: User, page: int, page_size: int) -> Page[Rule]:
         with self._uow() as uow:
@@ -57,15 +62,21 @@ class RuleService:
     def get(self, actor: User, rule_id: int) -> Rule:
         with self._uow() as uow:
             rule = uow.rules.get(rule_id)
-        ensure_owner(actor, rule.owner_id if rule else None, "правило", rule_id)
+        ensure_owner(
+            actor, rule.owner_id if rule else None, "правило", rule_id
+        )
         assert rule is not None
         return rule
 
     def update(self, actor: User, rule_id: int, data: RuleUpdate) -> Rule:
         self.get(actor, rule_id)
         with self._uow() as uow:
-            tag_ids = None if data.tags is None else _resolve_tags(uow, data.tags)
-            rule = uow.rules.update(rule_id, is_active=data.is_active, tag_ids=tag_ids)
+            tag_ids = (
+                None if data.tags is None else _resolve_tags(uow, data.tags)
+            )
+            rule = uow.rules.update(
+                rule_id, is_active=data.is_active, tag_ids=tag_ids
+            )
             uow.commit()
             return rule
 

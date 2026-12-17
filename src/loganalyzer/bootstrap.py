@@ -1,5 +1,7 @@
-"""Точка збирання (composition root): усі залежності створюються тут і передаються
-у конструктори. Жоден інший модуль не створює рушій БД чи клієнти самостійно."""
+"""Точка збирання (composition root): усі залежності створюються тут і
+передаються
+у конструктори. Жоден інший модуль не створює рушій БД чи клієнти
+самостійно."""
 
 from __future__ import annotations
 
@@ -63,7 +65,9 @@ def build_container(settings: Settings) -> Container:
         retries=settings.http_retries,
         concurrency=settings.http_concurrency,
     )
-    tokens = JwtCodec(settings.jwt_secret.get_secret_value(), settings.jwt_ttl_minutes)
+    tokens = JwtCodec(
+        settings.jwt_secret.get_secret_value(), settings.jwt_ttl_minutes
+    )
     return Container(
         settings=settings,
         engine=engine,

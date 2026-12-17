@@ -1,4 +1,6 @@
-"""Реалізації репозиторіїв на SQLAlchemy. Перетворюють рядки БД на доменні об'єкти."""
+"""Реалізації репозиторіїв на SQLAlchemy. Перетворюють рядки БД на доменні
+об'єкти.
+"""
 
 from __future__ import annotations
 
@@ -41,8 +43,19 @@ from loganalyzer.domain.models import (
     Tag,
     User,
 )
-from loganalyzer.services.ports import IncidentFilter, RequestFilter, StatsScope
-from loganalyzer.storage.orm import IncidentRow, LogFileRow, RequestRow, RuleRow, TagRow, UserRow
+from loganalyzer.services.ports import (
+    IncidentFilter,
+    RequestFilter,
+    StatsScope,
+)
+from loganalyzer.storage.orm import (
+    IncidentRow,
+    LogFileRow,
+    RequestRow,
+    RuleRow,
+    TagRow,
+    UserRow,
+)
 
 STREAM_CHUNK = 5000
 INCIDENTS = cast(Table, IncidentRow.__table__)
@@ -55,12 +68,20 @@ def _now() -> datetime:
 def _paginate(
     session: Session, stmt: Select[Any], page: int, page_size: int
 ) -> tuple[list[Any], int]:
-    total = session.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
-    rows = list(session.scalars(stmt.limit(page_size).offset((page - 1) * page_size)))
+    total = (
+        session.scalar(
+            select(func.count()).select_from(stmt.order_by(None).subquery())
+        )
+        or 0
+    )
+    rows = list(
+        session.scalars(stmt.limit(page_size).offset((page - 1) * page_size))
+    )
     return rows, total
 
 
-# --- перетворення рядків на доменні об'єкти -------------------------------------------
+# --- перетворення рядків на доменні об'єкти
+# -------------------------------------------
 
 
 def _user(r: UserRow) -> User:
@@ -87,7 +108,13 @@ def _logfile(r: LogFileRow) -> LogFile:
 def _rule(r: RuleRow) -> Rule:
     cond = RuleCondition(RuleKind(r.kind), r.threshold, r.window_s, r.slow_ms)
     return Rule(
-        r.id, r.owner_id, r.name, cond, r.is_active, tuple(t.name for t in r.tags), r.created_at
+        r.id,
+        r.owner_id,
+        r.name,
+        cond,
+        r.is_active,
+        tuple(t.name for t in r.tags),
+        r.created_at,
     )
 
 
@@ -110,7 +137,15 @@ def _incident(r: IncidentRow) -> Incident:
 
 def _entry(r: RequestRow) -> RequestEntry:
     return RequestEntry(
-        r.id, r.logfile_id, r.ts, r.ip, r.method, r.path, r.status, r.size_bytes, r.duration_ms
+        r.id,
+        r.logfile_id,
+        r.ts,
+        r.ip,
+        r.method,
+        r.path,
+        r.status,
+        r.size_bytes,
+        r.duration_ms,
     )
 
 
@@ -118,7 +153,8 @@ def _owned_files(owner_id: int) -> Select[Any]:
     return select(LogFileRow.id).where(LogFileRow.owner_id == owner_id)
 
 
-# --- репозиторії -------------------------------------------------------------------------
+# --- репозиторії
+# -------------------------------------------------------------------------
 
 
 class SqlUserRepository:
@@ -134,7 +170,12 @@ class SqlUserRepository:
         return _user(row) if row else None
 
     def add(self, email: str, password_hash: str, role: Role) -> User:
-        row = UserRow(email=email, password_hash=password_hash, role=role.value, created_at=_now())
+        row = UserRow(
+            email=email,
+            password_hash=password_hash,
+            role=role.value,
+            created_at=_now(),
+        )
         self._s.add(row)
         _flush(self._s)
         return _user(row)
@@ -179,13 +220,19 @@ class SqlLogFileRepository:
     def get_by_checksum(self, owner_id: int, checksum: str) -> LogFile | None:
         row = self._s.scalar(
             select(LogFileRow).where(
-                LogFileRow.owner_id == owner_id, LogFileRow.checksum == checksum
+                LogFileRow.owner_id == owner_id,
+                LogFileRow.checksum == checksum,
             )
         )
         return _logfile(row) if row else None
 
     def add(
-        self, owner_id: int, filename: str, checksum: str, size_bytes: int, stored_path: str
+        self,
+        owner_id: int,
+        filename: str,
+        checksum: str,
+        size_bytes: int,
+        stored_path: str,
     ) -> LogFile:
         row = LogFileRow(
             owner_id=owner_id,
@@ -202,8 +249,12 @@ class SqlLogFileRepository:
         _flush(self._s)
         return _logfile(row)
 
-    def list_page(self, owner_id: int | None, page: int, page_size: int) -> Page[LogFile]:
-        stmt = select(LogFileRow).order_by(LogFileRow.uploaded_at.desc(), LogFileRow.id.desc())
+    def list_page(
+        self, owner_id: int | None, page: int, page_size: int
+    ) -> Page[LogFile]:
+        stmt = select(LogFileRow).order_by(
+            LogFileRow.uploaded_at.desc(), LogFileRow.id.desc()
+        )
         if owner_id is not None:
             stmt = stmt.where(LogFileRow.owner_id == owner_id)
         rows, total = _paginate(self._s, stmt, page, page_size)
@@ -220,13 +271,21 @@ class SqlLogFileRepository:
         values: dict[str, Any] = {"status": status.value, "error": error}
         if processed_at is not None:
             values["processed_at"] = processed_at
-        self._s.execute(update(LogFileRow).where(LogFileRow.id == logfile_id).values(**values))
-
-    def advance(self, logfile_id: int, lines_processed: int, lines_rejected: int) -> None:
         self._s.execute(
             update(LogFileRow)
             .where(LogFileRow.id == logfile_id)
-            .values(lines_processed=lines_processed, lines_rejected=lines_rejected)
+            .values(**values)
+        )
+
+    def advance(
+        self, logfile_id: int, lines_processed: int, lines_rejected: int
+    ) -> None:
+        self._s.execute(
+            update(LogFileRow)
+            .where(LogFileRow.id == logfile_id)
+            .values(
+                lines_processed=lines_processed, lines_rejected=lines_rejected
+            )
         )
 
     def delete(self, logfile_id: int) -> None:
@@ -264,7 +323,9 @@ class SqlRequestRepository:
         for row in self._s.scalars(stmt):
             yield _entry(row)
 
-    def search(self, flt: RequestFilter, page: int, page_size: int) -> Page[RequestEntry]:
+    def search(
+        self, flt: RequestFilter, page: int, page_size: int
+    ) -> Page[RequestEntry]:
         conds: list[ColumnElement[bool]] = []
         if flt.logfile_id is not None:
             conds.append(RequestRow.logfile_id == flt.logfile_id)
@@ -283,7 +344,11 @@ class SqlRequestRepository:
             conds.append(RequestRow.ts >= flt.ts_from)
         if flt.ts_to is not None:
             conds.append(RequestRow.ts < flt.ts_to)
-        stmt = select(RequestRow).where(*conds).order_by(RequestRow.ts, RequestRow.id)
+        stmt = (
+            select(RequestRow)
+            .where(*conds)
+            .order_by(RequestRow.ts, RequestRow.id)
+        )
         rows, total = _paginate(self._s, stmt, page, page_size)
         return Page([_entry(r) for r in rows], total, page, page_size)
 
@@ -293,7 +358,11 @@ class SqlRuleRepository:
         self._s = session
 
     def add(
-        self, owner_id: int, name: str, condition: RuleCondition, tag_ids: Sequence[int]
+        self,
+        owner_id: int,
+        name: str,
+        condition: RuleCondition,
+        tag_ids: Sequence[int],
     ) -> Rule:
         row = RuleRow(
             owner_id=owner_id,
@@ -313,7 +382,9 @@ class SqlRuleRepository:
     def _tags(self, tag_ids: Sequence[int]) -> list[TagRow]:
         if not tag_ids:
             return []
-        stmt = select(TagRow).where(TagRow.id.in_(tag_ids)).order_by(TagRow.name)
+        stmt = (
+            select(TagRow).where(TagRow.id.in_(tag_ids)).order_by(TagRow.name)
+        )
         return list(self._s.scalars(stmt))
 
     def get(self, rule_id: int) -> Rule | None:
@@ -322,11 +393,15 @@ class SqlRuleRepository:
 
     def get_by_name(self, owner_id: int, name: str) -> Rule | None:
         row = self._s.scalar(
-            select(RuleRow).where(RuleRow.owner_id == owner_id, RuleRow.name == name)
+            select(RuleRow).where(
+                RuleRow.owner_id == owner_id, RuleRow.name == name
+            )
         )
         return _rule(row) if row else None
 
-    def list_page(self, owner_id: int | None, page: int, page_size: int) -> Page[Rule]:
+    def list_page(
+        self, owner_id: int | None, page: int, page_size: int
+    ) -> Page[Rule]:
         stmt = select(RuleRow).order_by(RuleRow.id)
         if owner_id is not None:
             stmt = stmt.where(RuleRow.owner_id == owner_id)
@@ -335,12 +410,18 @@ class SqlRuleRepository:
 
     def active_for_owner(self, owner_id: int) -> list[Rule]:
         rows = self._s.scalars(
-            select(RuleRow).where(RuleRow.owner_id == owner_id, RuleRow.is_active.is_(True))
+            select(RuleRow).where(
+                RuleRow.owner_id == owner_id, RuleRow.is_active.is_(True)
+            )
         )
         return [_rule(r) for r in rows]
 
     def update(
-        self, rule_id: int, *, is_active: bool | None, tag_ids: Sequence[int] | None
+        self,
+        rule_id: int,
+        *,
+        is_active: bool | None,
+        tag_ids: Sequence[int] | None,
     ) -> Rule:
         row = self._s.get(RuleRow, rule_id)
         if row is None:
@@ -360,8 +441,11 @@ class SqlIncidentRepository:
     def __init__(self, session: Session) -> None:
         self._s = session
 
-    def add_if_absent(self, logfile_id: int, detection: Detection, opened_at: datetime) -> bool:
-        """INSERT ... ON CONFLICT DO NOTHING RETURNING id за унікальним ключем вікна.
+    def add_if_absent(
+        self, logfile_id: int, detection: Detection, opened_at: datetime
+    ) -> bool:
+        """INSERT ... ON CONFLICT DO NOTHING RETURNING id за унікальним ключем
+        вікна.
 
         Повертає True, лише якщо рядок справді вставлено (RETURNING дає id).
         """
@@ -376,7 +460,11 @@ class SqlIncidentRepository:
             "opened_at": opened_at,
         }
         keys = ["rule_id", "logfile_id", "window_start", "key"]
-        dialect = postgresql if self._s.get_bind().dialect.name == "postgresql" else sqlite
+        dialect = (
+            postgresql
+            if self._s.get_bind().dialect.name == "postgresql"
+            else sqlite
+        )
         stmt = (
             dialect.insert(INCIDENTS)
             .values(values)
@@ -396,8 +484,12 @@ class SqlIncidentRepository:
             .where(IncidentRow.id == incident_id)
         )
 
-    def list_page(self, flt: IncidentFilter, page: int, page_size: int) -> Page[Incident]:
-        stmt = select(IncidentRow).order_by(IncidentRow.window_start.desc(), IncidentRow.id.desc())
+    def list_page(
+        self, flt: IncidentFilter, page: int, page_size: int
+    ) -> Page[Incident]:
+        stmt = select(IncidentRow).order_by(
+            IncidentRow.window_start.desc(), IncidentRow.id.desc()
+        )
         if flt.owner_id is not None:
             stmt = stmt.join(RuleRow, RuleRow.id == IncidentRow.rule_id).where(
                 RuleRow.owner_id == flt.owner_id
@@ -412,10 +504,13 @@ class SqlIncidentRepository:
         return Page([_incident(r) for r in rows], total, page, page_size)
 
     def close_if_open(self, incident: Incident) -> bool:
-        """Умовне оновлення (compare-and-set): змінює рядок лише в стані open."""
+        """Умовне оновлення (compare-and-set): лише зі стану open."""
         result = self._s.execute(
             update(IncidentRow)
-            .where(IncidentRow.id == incident.id, IncidentRow.status == IncidentStatus.OPEN.value)
+            .where(
+                IncidentRow.id == incident.id,
+                IncidentRow.status == IncidentStatus.OPEN.value,
+            )
             .values(
                 status=IncidentStatus.CLOSED.value,
                 closed_at=incident.closed_at,
@@ -443,7 +538,9 @@ class SqlStatsRepository:
         if scope.logfile_id is not None:
             conds.append(RequestRow.logfile_id == scope.logfile_id)
         if scope.owner_id is not None:
-            conds.append(RequestRow.logfile_id.in_(_owned_files(scope.owner_id)))
+            conds.append(
+                RequestRow.logfile_id.in_(_owned_files(scope.owner_id))
+            )
         if scope.ts_from is not None:
             conds.append(RequestRow.ts >= scope.ts_from)
         if scope.ts_to is not None:
@@ -502,7 +599,11 @@ class SqlStatsRepository:
     def _to_dt(value: datetime | str) -> datetime:
         if isinstance(value, str):
             return datetime.fromisoformat(value).replace(tzinfo=UTC)
-        return value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
+        return (
+            value.astimezone(UTC)
+            if value.tzinfo
+            else value.replace(tzinfo=UTC)
+        )
 
     def load_per_minute(self, scope: StatsScope) -> list[MinuteLoad]:
         minute = self._minute().label("minute")
@@ -528,7 +629,9 @@ class SqlStatsRepository:
 
 
 def _flush(session: Session) -> None:
-    """Порушення унікальності перетворюється на доменний конфлікт без втрати причини."""
+    """Порушення унікальності перетворюється на доменний конфлікт без втрати
+    причини.
+    """
     try:
         session.flush()
     except IntegrityError as exc:

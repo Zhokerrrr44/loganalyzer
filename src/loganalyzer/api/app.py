@@ -8,7 +8,15 @@ from fastapi.responses import JSONResponse
 from loganalyzer import __version__
 from loganalyzer.api.errors import install_error_handlers
 from loganalyzer.api.middleware import RequestIdMiddleware
-from loganalyzer.api.routes import auth, incidents, logfiles, requests, rules, stats, tags
+from loganalyzer.api.routes import (
+    auth,
+    incidents,
+    logfiles,
+    requests,
+    rules,
+    stats,
+    tags,
+)
 from loganalyzer.api.schemas import HealthOut
 from loganalyzer.bootstrap import Container, build_container
 from loganalyzer.config import get_settings
@@ -47,10 +55,12 @@ def create_app(container: Container | None = None) -> FastAPI:
         response_model=HealthOut,
         tags=["health"],
         summary="Перевірка працездатності",
-        responses={503: {"model": HealthOut, "description": "База даних недоступна"}},
+        responses={
+            503: {"model": HealthOut, "description": "База даних недоступна"}
+        },
     )
     def healthz() -> JSONResponse:
-        """Перевірка працездатності: процес відповідає й база даних доступна."""
+        """Перевірка працездатності: процес відповідає, БД доступна."""
         ok = container.db_ok()
         body = HealthOut(
             status="ok" if ok else "degraded",

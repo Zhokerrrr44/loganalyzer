@@ -8,7 +8,12 @@ from loganalyzer.services.schemas import TagCreate
 router = APIRouter(prefix="/api/v1/tags", tags=["tags"])
 
 
-@router.get("", response_model=list[TagOut], responses=responses(401), summary="Довідник тегів")
+@router.get(
+    "",
+    response_model=list[TagOut],
+    responses=responses(401),
+    summary="Довідник тегів",
+)
 def list_tags(_user: CurrentUser, c: ContainerDep) -> list[TagOut]:
     """Довідник тегів (доступний усім автентифікованим користувачам)."""
     return [TagOut.of(t) for t in c.tags.list_all()]

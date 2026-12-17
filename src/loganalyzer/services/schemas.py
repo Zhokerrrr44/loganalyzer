@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from loganalyzer.domain.errors import InvalidInputError
 from loganalyzer.domain.models import (
@@ -27,14 +34,18 @@ class UserRegister(StrictModel):
 
 class ConditionIn(StrictModel):
     kind: RuleKind
-    threshold: int = Field(ge=1, le=1_000_000, description="Спрацювання, якщо подій більше")
+    threshold: int = Field(
+        ge=1, le=1_000_000, description="Спрацювання, якщо подій більше"
+    )
     slow_ms: int | None = Field(default=None, ge=1, le=600_000)
 
 
 class RuleCreate(StrictModel):
     name: str = Field(min_length=1, max_length=100)
     condition: ConditionIn
-    window: int = Field(ge=MIN_WINDOW_S, le=MAX_WINDOW_S, description="Довжина вікна, с")
+    window: int = Field(
+        ge=MIN_WINDOW_S, le=MAX_WINDOW_S, description="Довжина вікна, с"
+    )
     tags: list[str] = Field(default_factory=list, max_length=10)
 
     @field_validator("tags")

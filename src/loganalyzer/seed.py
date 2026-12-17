@@ -1,4 +1,5 @@
-"""Генератор синтетичного access.log для seed-даних і навантажувальних перевірок.
+"""Генератор синтетичного access.log для seed-даних і навантажувальних
+перевірок.
 
 Дані детерміновані (фіксоване зерно), тому повторний seed дає той самий файл
 з тією самою контрольною сумою — і не створює дублів у базі.
@@ -50,24 +51,32 @@ ENDPOINTS = (
     Endpoint("GET", "/blog/post", 3, 50),
 )
 USER_AGENTS = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/605.1.15 Safari/605.1.15",
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) "
+    "AppleWebKit/605.1.15 Safari/605.1.15",
     "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
-    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) "
+    "AppleWebKit/605.1.15 Mobile/15E148",
     "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
     "curl/8.11.0",
 )
 BROKEN = (
     "",
     "GET / HTTP/1.1",
-    '203.0.113.9 - - [10/Nov/2026:25:61:00 +0200] "GET / HTTP/1.1" 200 12 "-" "x"',
+    "203.0.113.9 - - [10/Nov/2026:25:61:00 +0200] "
+    '"GET / HTTP/1.1" 200 12 "-" "x"',
     '198.51.100.3 - - [10/Nov/2026:10:00:00 +0200] "GET /cut',
     "\x00\x00\x00binary-garbage\x00",
-    '192.0.2.44 - - [10/Foo/2026:10:00:00 +0200] "GET / HTTP/1.1" 200 1 "-" "-"',
-    '192.0.2.45 - - [10/Nov/2026:10:00:00 +0200] "GET / HTTP/1.1" 999 1 "-" "-"',
+    "192.0.2.44 - - [10/Foo/2026:10:00:00 +0200] "
+    '"GET / HTTP/1.1" 200 1 "-" "-"',
+    "192.0.2.45 - - [10/Nov/2026:10:00:00 +0200] "
+    '"GET / HTTP/1.1" 999 1 "-" "-"',
 )
 
-type Event = tuple[float, str, str, str, int, int, float, str]  # ts, ip, method, path, ...
+type Event = tuple[
+    float, str, str, str, int, int, float, str
+]  # ts, ip, method, path, ...
 
 
 def _ip_pool(rng: random.Random, n: int) -> list[str]:
@@ -75,8 +84,14 @@ def _ip_pool(rng: random.Random, n: int) -> list[str]:
     pool = []
     for i in range(n):
         net = nets[i % len(nets)]
-        tail = f"{rng.randint(0, 255)}.{rng.randint(1, 254)}" if net.count(".") == 2 else ""
-        pool.append(f"{net}{rng.randint(1, 254)}" if not tail else f"{net}{tail}")
+        tail = (
+            f"{rng.randint(0, 255)}.{rng.randint(1, 254)}"
+            if net.count(".") == 2
+            else ""
+        )
+        pool.append(
+            f"{net}{rng.randint(1, 254)}" if not tail else f"{net}{tail}"
+        )
     return pool
 
 
@@ -101,7 +116,9 @@ def _status(rng: random.Random, ep: Endpoint) -> int:
     return 201 if ep.method == "POST" and ep.path == "/api/v1/orders" else 200
 
 
-def _base_events(rng: random.Random, n: int, ips: list[str]) -> Iterator[Event]:
+def _base_events(
+    rng: random.Random, n: int, ips: list[str]
+) -> Iterator[Event]:
     weights = [e.weight for e in ENDPOINTS]
     ip_weights = [1 / (i + 1) ** 0.9 for i in range(len(ips))]
     produced = 0
@@ -113,7 +130,16 @@ def _base_events(rng: random.Random, n: int, ips: list[str]) -> Iterator[Event]:
         dur = rng.lognormvariate(math.log(ep.median_ms), 0.6)
         ua = rng.choice(USER_AGENTS)
         ip = rng.choices(ips, ip_weights)[0]
-        yield (sec, ip, ep.method, ep.path, _status(rng, ep), rng.randint(200, 48_000), dur, ua)
+        yield (
+            sec,
+            ip,
+            ep.method,
+            ep.path,
+            _status(rng, ep),
+            rng.randint(200, 48_000),
+            dur,
+            ua,
+        )
         produced += 1
 
 
@@ -190,21 +216,28 @@ def _format(ev: Event) -> str:
     ts = (DAY_START + timedelta(seconds=sec)).strftime("%d/%b/%Y:%H:%M:%S %z")
     ref = "https://shop.example/" if path.startswith("/catalog") else "-"
     request = f'"{method} {path} HTTP/1.1"'
-    return f'{ip} - - [{ts}] {request} {status} {size} "{ref}" "{ua}" {dur / 1000:.3f}'
+    tail = f'{status} {size} "{ref}" "{ua}" {dur / 1000:.3f}'
+    return f"{ip} - - [{ts}] {request} {tail}"
 
 
 def generate_lines(
     lines: int = 200_000, seed: int = 42, broken_ratio: float = 0.003
 ) -> Iterator[str]:
-    """Повертає рядки журналу, відсортовані за часом, з вкрапленнями битих рядків."""
+    """Повертає рядки журналу, відсортовані за часом, з вкрапленнями битих
+    рядків.
+    """
     rng = random.Random(seed)
     ips = _ip_pool(rng, 3000)
     anomalies = list(_anomalies(rng))
     n_broken = int(lines * broken_ratio)
-    if len(anomalies) > lines - n_broken:  # малий файл: беремо частину аномалій
+    if (
+        len(anomalies) > lines - n_broken
+    ):  # малий файл: беремо частину аномалій
         anomalies = rng.sample(anomalies, lines - n_broken)
     n_base = max(lines - len(anomalies) - n_broken, 0)
-    events = sorted([*_base_events(rng, n_base, ips), *anomalies], key=lambda e: e[0])
+    events = sorted(
+        [*_base_events(rng, n_base, ips), *anomalies], key=lambda e: e[0]
+    )
     broken_at = set(rng.sample(range(len(events)), min(n_broken, len(events))))
     for i, ev in enumerate(events):
         if i in broken_at:

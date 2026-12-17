@@ -7,7 +7,12 @@ import logging
 from loganalyzer.domain.errors import NotFoundError
 from loganalyzer.domain.models import Incident, IncidentStatus, Page, User
 from loganalyzer.services.access import ensure_owner, scope_owner
-from loganalyzer.services.ports import Clock, IncidentFilter, UnitOfWork, UnitOfWorkFactory
+from loganalyzer.services.ports import (
+    Clock,
+    IncidentFilter,
+    UnitOfWork,
+    UnitOfWorkFactory,
+)
 
 log = logging.getLogger(__name__)
 
@@ -28,7 +33,10 @@ class IncidentService:
         page_size: int,
     ) -> Page[Incident]:
         flt = IncidentFilter(
-            owner_id=scope_owner(actor), status=status, rule_id=rule_id, logfile_id=logfile_id
+            owner_id=scope_owner(actor),
+            status=status,
+            rule_id=rule_id,
+            logfile_id=logfile_id,
         )
         with self._uow() as uow:
             return uow.incidents.list_page(flt, page, page_size)
@@ -37,11 +45,14 @@ class IncidentService:
         with self._uow() as uow:
             return self._load(uow, actor, incident_id)
 
-    def close(self, actor: User, incident_id: int, reason: str) -> tuple[Incident, bool]:
+    def close(
+        self, actor: User, incident_id: int, reason: str
+    ) -> tuple[Incident, bool]:
         """Закриває інцидент (стан open -> closed) із причиною та часом.
 
         Оновлення умовне (``WHERE status = 'open'``): з двох одночасних запитів
-        стан змінює лише один; другий отримує ідемпотентну відповідь або конфлікт.
+        стан змінює лише один; другий отримує ідемпотентну відповідь або
+        конфлікт.
         """
         now = self._clock.now()
         with self._uow() as uow:
@@ -53,7 +64,8 @@ class IncidentService:
                 log.info("incident closed", extra={"incident_id": incident_id})
                 return incident, True
             uow.rollback()
-            # Інцидент закрили паралельно: перечитуємо й застосовуємо ті самі правила.
+            # Інцидент закрили паралельно: перечитуємо й застосовуємо ті самі
+            # правила.
             fresh = self._load(uow, actor, incident_id)
             fresh.close(reason, now, actor.id)
             return fresh, False
@@ -63,5 +75,10 @@ class IncidentService:
         incident = uow.incidents.get(incident_id)
         if incident is None:
             raise NotFoundError(f"інцидент {incident_id} не знайдено")
-        ensure_owner(actor, uow.incidents.get_owner_id(incident_id), "інцидент", incident_id)
+        ensure_owner(
+            actor,
+            uow.incidents.get_owner_id(incident_id),
+            "інцидент",
+            incident_id,
+        )
         return incident

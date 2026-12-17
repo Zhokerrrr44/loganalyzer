@@ -24,11 +24,16 @@ def _unb64(text: str) -> bytes:
 
 
 class ScryptHasher:
-    """Повільна функція формування ключа зі стандартної бібліотеки + сіль на кожен пароль."""
+    """Повільна функція формування ключа зі стандартної бібліотеки + сіль на
+    кожен
+    пароль.
+    """
 
     def hash(self, password: str) -> str:
         salt = secrets.token_bytes(16)
-        digest = hashlib.scrypt(password.encode(), salt=salt, n=_N, r=_R, p=_P, dklen=32)
+        digest = hashlib.scrypt(
+            password.encode(), salt=salt, n=_N, r=_R, p=_P, dklen=32
+        )
         return f"scrypt${_N}${_R}${_P}${_b64(salt)}${_b64(digest)}"
 
     def verify(self, password: str, encoded: str) -> bool:
@@ -39,7 +44,12 @@ class ScryptHasher:
         if algo != "scrypt":
             return False
         candidate = hashlib.scrypt(
-            password.encode(), salt=_unb64(salt), n=int(n), r=int(r), p=int(p), dklen=32
+            password.encode(),
+            salt=_unb64(salt),
+            n=int(n),
+            r=int(r),
+            p=int(p),
+            dklen=32,
         )
         return hmac.compare_digest(candidate, _unb64(digest))
 
@@ -61,4 +71,6 @@ class JwtCodec:
             payload = jwt.decode(token, self._secret, algorithms=["HS256"])
             return int(payload["sub"])
         except (jwt.PyJWTError, KeyError, ValueError) as exc:
-            raise AuthenticationError("недійсний або прострочений токен") from exc
+            raise AuthenticationError(
+                "недійсний або прострочений токен"
+            ) from exc

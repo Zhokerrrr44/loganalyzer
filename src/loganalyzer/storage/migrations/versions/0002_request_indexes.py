@@ -19,9 +19,13 @@ def upgrade() -> None:
     # Перегляд запитів файлу за періодом і стрічка з сортуванням (ts, id).
     op.create_index("ix_requests_logfile_ts", "requests", ["logfile_id", "ts"])
     # Фільтр і звіт за кодом стану в межах файлу.
-    op.create_index("ix_requests_logfile_status", "requests", ["logfile_id", "status"])
+    op.create_index(
+        "ix_requests_logfile_status", "requests", ["logfile_id", "status"]
+    )
     # Топ шляхів і фільтр за префіксом шляху.
-    op.create_index("ix_requests_logfile_path", "requests", ["logfile_id", "path"])
+    op.create_index(
+        "ix_requests_logfile_path", "requests", ["logfile_id", "path"]
+    )
     # Пошук запитів однієї IP-адреси.
     op.create_index("ix_requests_ip", "requests", ["ip"])
 

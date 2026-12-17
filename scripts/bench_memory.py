@@ -33,7 +33,11 @@ def measure(fn: Callable[[], int]) -> dict[str, float]:
     elapsed = time.perf_counter() - started
     _, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
-    return {"records": n, "seconds": round(elapsed, 2), "peak_mib": round(peak / 2**20, 2)}
+    return {
+        "records": n,
+        "seconds": round(elapsed, 2),
+        "peak_mib": round(peak / 2**20, 2),
+    }
 
 
 def lazy(path: Path) -> int:
@@ -66,7 +70,9 @@ def pipeline(db_url: str, path: Path, tmp: Path) -> int:
         jwt_secret=SecretStr("bench-secret-bench-secret-bench-secret"),
     )
     c = build_container(settings)
-    user = c.auth.ensure_user(f"bench-{path.stem}@example.com", "bench-pass-1", Role.USER)
+    user = c.auth.ensure_user(
+        f"bench-{path.stem}@example.com", "bench-pass-1", Role.USER
+    )
     lf, _ = c.ingestion.register(user, c.storage.import_path(path), path.name)
     res = c.ingestion.process(lf.id)
     c.engine.dispose()
@@ -75,7 +81,9 @@ def pipeline(db_url: str, path: Path, tmp: Path) -> int:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--db", default=None, help="URL бази для вимірювання конвеєра")
+    ap.add_argument(
+        "--db", default=None, help="URL бази для вимірювання конвеєра"
+    )
     args = ap.parse_args()
     results: dict[str, object] = {"lazy_vs_eager": {}, "pipeline": {}}
     with TemporaryDirectory() as d:
@@ -85,11 +93,16 @@ def main() -> None:
         for n in (50_000, 100_000, 200_000, 400_000):
             path = write_log(tmp / f"access-{n}.log", lines=n, seed=n)
             size_mib = round(path.stat().st_size / 2**20, 1)
-            row = {"file_mib": size_mib, "lazy": measure(lambda p=path: lazy(p))}
+            row = {
+                "file_mib": size_mib,
+                "lazy": measure(lambda p=path: lazy(p)),
+            }
             if n <= 200_000:
                 row["eager"] = measure(lambda p=path: eager(p))
             results["lazy_vs_eager"][n] = row  # type: ignore[index]
-            results["pipeline"][n] = measure(lambda p=path: pipeline(db_url, p, tmp))  # type: ignore[index]
+            results["pipeline"][n] = measure(
+                lambda p=path: pipeline(db_url, p, tmp)
+            )  # type: ignore[index]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(results, indent=2, ensure_ascii=False))
     print(json.dumps(results, indent=2, ensure_ascii=False))

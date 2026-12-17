@@ -41,7 +41,11 @@ QUERIES = {
 
 
 def explain(conn, sql: str, lf: int) -> tuple[str, float]:  # type: ignore[no-untyped-def]
-    rows = conn.execute(text("EXPLAIN (ANALYZE, BUFFERS) " + sql), {"lf": lf}).scalars().all()
+    rows = (
+        conn.execute(text("EXPLAIN (ANALYZE, BUFFERS) " + sql), {"lf": lf})
+        .scalars()
+        .all()
+    )
     plan = "\n".join(rows)
     ms = float(re.search(r"Execution Time: ([\d.]+) ms", plan).group(1))  # type: ignore[union-attr]
     return plan, ms
@@ -72,7 +76,9 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     engine = create_engine(url)
     with engine.connect() as conn:
-        lf = conn.execute(text("SELECT id FROM log_files ORDER BY id LIMIT 1")).scalar_one()
+        lf = conn.execute(
+            text("SELECT id FROM log_files ORDER BY id LIMIT 1")
+        ).scalar_one()
         rows = conn.execute(text("SELECT count(*) FROM requests")).scalar_one()
     engine.dispose()
     migrate.downgrade(url, "0001")

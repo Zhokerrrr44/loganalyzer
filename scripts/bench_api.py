@@ -53,7 +53,8 @@ def main() -> None:
     container = build_container(settings)
     client = TestClient(create_app(container))
     tok = client.post(
-        "/api/v1/auth/token", data={"username": "demo@example.com", "password": "demo12345"}
+        "/api/v1/auth/token",
+        data={"username": "demo@example.com", "password": "demo12345"},
     ).json()["access_token"]
     h = {"Authorization": f"Bearer {tok}"}
     lf = client.get("/api/v1/logfiles", headers=h).json()["items"][0]["id"]
@@ -63,16 +64,34 @@ def main() -> None:
 
     res: dict[str, object] = {}
     res["GET /requests?status=503"] = bench(
-        lambda: ok(client.get(f"/api/v1/requests?logfile_id={lf}&status=503", headers=h))
+        lambda: ok(
+            client.get(
+                f"/api/v1/requests?logfile_id={lf}&status=503", headers=h
+            )
+        )
     )
     res["GET /requests?path=/login&page=20"] = bench(
-        lambda: ok(client.get(f"/api/v1/requests?logfile_id={lf}&path=/login&page=20", headers=h))
+        lambda: ok(
+            client.get(
+                f"/api/v1/requests?logfile_id={lf}&path=/login&page=20",
+                headers=h,
+            )
+        )
     )
     res["GET /stats/status-codes"] = bench(
-        lambda: ok(client.get(f"/api/v1/stats/status-codes?logfile_id={lf}", headers=h))
+        lambda: ok(
+            client.get(
+                f"/api/v1/stats/status-codes?logfile_id={lf}", headers=h
+            )
+        )
     )
     res["GET /stats/top-paths?by=avg_ms"] = bench(
-        lambda: ok(client.get(f"/api/v1/stats/top-paths?logfile_id={lf}&by=avg_ms", headers=h)), 30
+        lambda: ok(
+            client.get(
+                f"/api/v1/stats/top-paths?logfile_id={lf}&by=avg_ms", headers=h
+            )
+        ),
+        30,
     )
     res["GET /logfiles/{id}/report"] = bench(
         lambda: ok(client.get(f"/api/v1/logfiles/{lf}/report", headers=h)), 30
@@ -82,28 +101,48 @@ def main() -> None:
             client.post(
                 "/api/v1/rules",
                 headers=h,
-                json={"name": "5xx-spike", "condition": {"kind": "server_errors", "threshold": 20},
-                      "window": 60, "tags": ["availability"]},
+                json={
+                    "name": "5xx-spike",
+                    "condition": {"kind": "server_errors", "threshold": 20},
+                    "window": 60,
+                    "tags": ["availability"],
+                },
             )
         )
     )
-    incidents = client.get("/api/v1/incidents?status=open&page_size=200", headers=h).json()["items"]
+    incidents = client.get(
+        "/api/v1/incidents?status=open&page_size=200", headers=h
+    ).json()["items"]
     ids = iter(i["id"] for i in incidents)
     close_samples = []
     for iid in ids:
         t = time.perf_counter()
-        ok(client.post(f"/api/v1/incidents/{iid}/close", headers=h, json={"reason": "bench"}))
+        ok(
+            client.post(
+                f"/api/v1/incidents/{iid}/close",
+                headers=h,
+                json={"reason": "bench"},
+            )
+        )
         close_samples.append((time.perf_counter() - t) * 1000)
     if close_samples:
-        res["POST /incidents/{id}/close (перше закриття)"] = percentiles(close_samples)
+        res["POST /incidents/{id}/close (перше закриття)"] = percentiles(
+            close_samples
+        )
     res["POST /incidents/{id}/close (повтор)"] = bench(
-        lambda: ok(client.post(f"/api/v1/incidents/{incidents[0]['id']}/close", headers=h,
-                               json={"reason": "bench"}))
+        lambda: ok(
+            client.post(
+                f"/api/v1/incidents/{incidents[0]['id']}/close",
+                headers=h,
+                json={"reason": "bench"},
+            )
+        )
     )
     t = time.perf_counter()
     created = client.post(f"/api/v1/logfiles/{lf}/analyze", headers=h).json()
     res["POST /logfiles/{id}/analyze (200k)"] = {
-        "seconds": round(time.perf_counter() - t, 2), **created
+        "seconds": round(time.perf_counter() - t, 2),
+        **created,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(res, indent=2, ensure_ascii=False))

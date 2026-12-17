@@ -4,8 +4,12 @@ from loganalyzer.domain.errors import NotFoundError, PermissionDeniedError
 from loganalyzer.domain.models import User
 
 
-def ensure_owner(user: User, owner_id: int | None, what: str, obj_id: int) -> None:
-    """Чужий ресурс маскується під відсутній (404), щоб не підтверджувати його існування."""
+def ensure_owner(
+    user: User, owner_id: int | None, what: str, obj_id: int
+) -> None:
+    """Чужий ресурс маскується під відсутній (404), щоб не підтверджувати його
+    існування.
+    """
     if owner_id is None or not user.can_access(owner_id):
         raise NotFoundError(f"{what} {obj_id} не знайдено")
 

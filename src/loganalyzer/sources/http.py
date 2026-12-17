@@ -22,7 +22,8 @@ type ClientFactory = Callable[[], httpx.AsyncClient]
 
 
 class HttpLogFetcher:
-    """Завантажує кілька файлів паралельно, але не більше ``concurrency`` одночасно.
+    """Завантажує кілька файлів паралельно, але не більше ``concurrency``
+    одночасно.
 
     Тимчасові помилки (мережа, 429, 5xx) повторюються з наростаючою паузою
     base_delay * 2**спроба; заголовок Retry-After має пріоритет.
@@ -58,10 +59,14 @@ class HttpLogFetcher:
             try:
                 return await self.fetch(client, url, dest_dir)
             except SourceUnavailableError as exc:
-                log.warning("fetch failed", extra={"url": url, "error": exc.detail})
+                log.warning(
+                    "fetch failed", extra={"url": url, "error": exc.detail}
+                )
                 return FetchFailure(url, exc.detail)
 
-    async def fetch(self, client: httpx.AsyncClient, url: str, dest_dir: Path) -> StoredFile:
+    async def fetch(
+        self, client: httpx.AsyncClient, url: str, dest_dir: Path
+    ) -> StoredFile:
         last_error = "unknown"
         for attempt in range(self._retries + 1):
             try:
@@ -69,10 +74,17 @@ class HttpLogFetcher:
             except httpx.HTTPStatusError as exc:
                 status = exc.response.status_code
                 if status not in RETRYABLE_STATUS:
-                    raise SourceUnavailableError(f"{url}: HTTP {status}") from exc
+                    raise SourceUnavailableError(
+                        f"{url}: HTTP {status}"
+                    ) from exc
                 last_error = f"HTTP {status}"
-                delay = self._retry_after(exc.response) or self._base_delay * 2**attempt
-            except httpx.TransportError as exc:  # таймаут, обрив з'єднання, DNS
+                delay = (
+                    self._retry_after(exc.response)
+                    or self._base_delay * 2**attempt
+                )
+            except (
+                httpx.TransportError
+            ) as exc:  # таймаут, обрив з'єднання, DNS
                 last_error = type(exc).__name__
                 delay = self._base_delay * 2**attempt
             if attempt < self._retries:
@@ -86,7 +98,9 @@ class HttpLogFetcher:
                     },
                 )
                 await self._sleep(delay)
-        raise SourceUnavailableError(f"{url}: {last_error} після {self._retries + 1} спроб")
+        raise SourceUnavailableError(
+            f"{url}: {last_error} після {self._retries + 1} спроб"
+        )
 
     @staticmethod
     def _retry_after(response: httpx.Response) -> float | None:
@@ -96,9 +110,14 @@ class HttpLogFetcher:
         return min(float(value), 60.0)
 
     @staticmethod
-    async def _download(client: httpx.AsyncClient, url: str, dest_dir: Path) -> StoredFile:
+    async def _download(
+        client: httpx.AsyncClient, url: str, dest_dir: Path
+    ) -> StoredFile:
         name = url.rstrip("/").rsplit("/", 1)[-1] or "remote.log"
-        dest = dest_dir / f"{uuid.uuid4().hex}{'.gz' if name.endswith('.gz') else '.log'}"
+        dest = (
+            dest_dir
+            / f"{uuid.uuid4().hex}{'.gz' if name.endswith('.gz') else '.log'}"
+        )
         h = hashlib.sha256()
         size = 0
         try:

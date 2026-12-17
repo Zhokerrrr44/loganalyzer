@@ -28,10 +28,17 @@ def register(body: UserRegister, c: ContainerDep) -> UserOut:
     responses=responses(401, 422),
     summary="Отримання токена доступу (OAuth2 password flow)",
 )
-def token(form: Annotated[OAuth2PasswordRequestForm, Depends()], c: ContainerDep) -> TokenOut:
+def token(
+    form: Annotated[OAuth2PasswordRequestForm, Depends()], c: ContainerDep
+) -> TokenOut:
     return TokenOut(access_token=c.auth.login(form.username, form.password))
 
 
-@router.get("/me", response_model=UserOut, responses=responses(401), summary="Поточний користувач")
+@router.get(
+    "/me",
+    response_model=UserOut,
+    responses=responses(401),
+    summary="Поточний користувач",
+)
 def me(user: CurrentUser) -> UserOut:
     return UserOut.of(user)

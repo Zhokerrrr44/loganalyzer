@@ -17,7 +17,12 @@ from loganalyzer.domain.models import (
     User,
 )
 from loganalyzer.services.access import ensure_owner, scope_owner
-from loganalyzer.services.ports import RequestFilter, StatsScope, UnitOfWork, UnitOfWorkFactory
+from loganalyzer.services.ports import (
+    RequestFilter,
+    StatsScope,
+    UnitOfWork,
+    UnitOfWorkFactory,
+)
 
 
 def _check_period(ts_from: datetime | None, ts_to: datetime | None) -> None:
@@ -40,7 +45,9 @@ class ReportService:
         _check_period(ts_from, ts_to)
         if logfile_id is not None:
             lf = uow.logfiles.get(logfile_id)
-            ensure_owner(actor, lf.owner_id if lf else None, "файл", logfile_id)
+            ensure_owner(
+                actor, lf.owner_id if lf else None, "файл", logfile_id
+            )
         return StatsScope(scope_owner(actor), logfile_id, ts_from, ts_to)
 
     def search_requests(
@@ -50,7 +57,9 @@ class ReportService:
         with self._uow() as uow:
             if flt.logfile_id is not None:
                 lf = uow.logfiles.get(flt.logfile_id)
-                ensure_owner(actor, lf.owner_id if lf else None, "файл", flt.logfile_id)
+                ensure_owner(
+                    actor, lf.owner_id if lf else None, "файл", flt.logfile_id
+                )
             scoped = RequestFilter(
                 owner_id=scope_owner(actor),
                 logfile_id=flt.logfile_id,
@@ -71,7 +80,9 @@ class ReportService:
         ts_to: datetime | None = None,
     ) -> list[StatusCount]:
         with self._uow() as uow:
-            return uow.stats.status_codes(self._scope(uow, actor, logfile_id, ts_from, ts_to))
+            return uow.stats.status_codes(
+                self._scope(uow, actor, logfile_id, ts_from, ts_to)
+            )
 
     def top_paths(
         self,
@@ -96,11 +107,19 @@ class ReportService:
         ts_to: datetime | None = None,
     ) -> tuple[list[MinuteLoad], MinuteLoad | None]:
         with self._uow() as uow:
-            series = uow.stats.load_per_minute(self._scope(uow, actor, logfile_id, ts_from, ts_to))
-        peak = max(series, key=lambda m: (m.requests, -m.minute.timestamp()), default=None)
+            series = uow.stats.load_per_minute(
+                self._scope(uow, actor, logfile_id, ts_from, ts_to)
+            )
+        peak = max(
+            series,
+            key=lambda m: (m.requests, -m.minute.timestamp()),
+            default=None,
+        )
         return series, peak
 
-    def file_report(self, actor: User, logfile_id: int, top: int = 10) -> FileReport:
+    def file_report(
+        self, actor: User, logfile_id: int, top: int = 10
+    ) -> FileReport:
         with self._uow() as uow:
             scope = self._scope(uow, actor, logfile_id, None, None)
             lf = uow.logfiles.get(logfile_id)

@@ -7,7 +7,10 @@ import re
 import time
 import uuid
 
-from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.middleware.base import (
+    BaseHTTPMiddleware,
+    RequestResponseEndpoint,
+)
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -21,7 +24,9 @@ _VALID = re.compile(r"^[A-Za-z0-9\-]{8,64}$")
 
 
 class RequestIdMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+    async def dispatch(
+        self, request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
         incoming = request.headers.get(HEADER, "")
         rid = incoming if _VALID.match(incoming) else uuid.uuid4().hex
         token = request_id_var.set(rid)
@@ -29,7 +34,9 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         try:
             try:
                 response = await call_next(request)
-            except Exception:  # непередбачена помилка: 500 без трасування стека
+            except (
+                Exception
+            ):  # непередбачена помилка: 500 без трасування стека
                 response = internal_error(request)
             response.headers[HEADER] = rid
             log.info(
@@ -38,7 +45,9 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
                     "method": request.method,
                     "path": request.url.path,
                     "status": response.status_code,
-                    "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                    "duration_ms": round(
+                        (time.perf_counter() - started) * 1000, 2
+                    ),
                 },
             )
             return response

@@ -14,7 +14,9 @@ URL = "https://logs.example.com/access.log.1"
 BODY = b'1.2.3.4 - - [10/Nov/2026:10:00:00 +0000] "GET / HTTP/1.1" 200 1 "-" "-"\n'
 
 
-def _fetcher(delays: list[float], retries: int = 3, concurrency: int = 3) -> HttpLogFetcher:
+def _fetcher(
+    delays: list[float], retries: int = 3, concurrency: int = 3
+) -> HttpLogFetcher:
     async def fake_sleep(d: float) -> None:
         delays.append(d)
 
@@ -68,7 +70,9 @@ def test_retry_after_header_is_respected(tmp_path: Path) -> None:
 def test_gives_up_after_retries(tmp_path: Path) -> None:
     respx.get(URL).mock(side_effect=httpx.ReadTimeout("slow"))
     delays: list[float] = []
-    [res] = asyncio.run(_fetcher(delays, retries=3).fetch_many([URL], tmp_path))
+    [res] = asyncio.run(
+        _fetcher(delays, retries=3).fetch_many([URL], tmp_path)
+    )
     assert isinstance(res, FetchFailure)
     assert "ReadTimeout" in res.error and "4 спроб" in res.error
     assert delays == [0.5, 1.0, 2.0]
@@ -97,8 +101,12 @@ def test_parallel_fetch_respects_concurrency(tmp_path: Path) -> None:
         return httpx.Response(200, content=BODY + request.url.path.encode())
 
     urls = [f"https://logs.example.com/{i}.log" for i in range(8)]
-    respx.get(url__regex=r"https://logs\.example\.com/\d+\.log").mock(side_effect=handler)
-    results = asyncio.run(_fetcher([], concurrency=2).fetch_many(urls, tmp_path))
+    respx.get(url__regex=r"https://logs\.example\.com/\d+\.log").mock(
+        side_effect=handler
+    )
+    results = asyncio.run(
+        _fetcher([], concurrency=2).fetch_many(urls, tmp_path)
+    )
     assert all(isinstance(r, StoredFile) for r in results)
     assert peak == 2
 
@@ -106,4 +114,7 @@ def test_parallel_fetch_respects_concurrency(tmp_path: Path) -> None:
 @pytest.mark.parametrize("value", ["abc", None])
 def test_retry_after_ignores_invalid(value: str | None) -> None:
     headers = {} if value is None else {"Retry-After": value}
-    assert HttpLogFetcher._retry_after(httpx.Response(429, headers=headers)) is None
+    assert (
+        HttpLogFetcher._retry_after(httpx.Response(429, headers=headers))
+        is None
+    )

@@ -16,11 +16,15 @@ def _incident_id(c: Container, user: User, tmp_path: Path) -> int:
     c.rules.create(
         user,
         RuleCreate(
-            name="5xx", condition=ConditionIn(kind=RuleKind.SERVER_ERRORS, threshold=5), window=60
+            name="5xx",
+            condition=ConditionIn(kind=RuleKind.SERVER_ERRORS, threshold=5),
+            window=60,
         ),
     )
     lf, _ = c.ingestion.register(
-        user, c.storage.import_path(write(tmp_path / "a.log", incident_log())), "a.log"
+        user,
+        c.storage.import_path(write(tmp_path / "a.log", incident_log())),
+        "a.log",
     )
     c.ingestion.process(lf.id)
     page = c.incidents.list_page(
@@ -51,7 +55,9 @@ def test_parallel_close_with_different_reasons(
 
     def close(i: int) -> str:
         try:
-            _, changed = container.incidents.close(alice, iid, f"reason-{i % 2}")
+            _, changed = container.incidents.close(
+                alice, iid, f"reason-{i % 2}"
+            )
         except ConflictError:
             return "conflict"
         return "changed" if changed else "same"
@@ -63,9 +69,13 @@ def test_parallel_close_with_different_reasons(
     assert "conflict" not in results or results.count("changed") == 1
 
 
-def test_parallel_rule_create_is_idempotent(container: Container, alice: User) -> None:
+def test_parallel_rule_create_is_idempotent(
+    container: Container, alice: User
+) -> None:
     body = RuleCreate(
-        name="burst", condition=ConditionIn(kind=RuleKind.IP_BURST, threshold=100), window=60
+        name="burst",
+        condition=ConditionIn(kind=RuleKind.IP_BURST, threshold=100),
+        window=60,
     )
 
     def create(_: int) -> bool:
@@ -80,9 +90,16 @@ def test_parallel_rule_create_is_idempotent(container: Container, alice: User) -
 def test_rule_name_conflict(container: Container, alice: User) -> None:
     base = {"name": "r", "window": 60}
     container.rules.create(
-        alice, RuleCreate(condition=ConditionIn(kind=RuleKind.IP_BURST, threshold=1), **base)
+        alice,
+        RuleCreate(
+            condition=ConditionIn(kind=RuleKind.IP_BURST, threshold=1), **base
+        ),
     )
     with pytest.raises(ConflictError):
         container.rules.create(
-            alice, RuleCreate(condition=ConditionIn(kind=RuleKind.IP_BURST, threshold=2), **base)
+            alice,
+            RuleCreate(
+                condition=ConditionIn(kind=RuleKind.IP_BURST, threshold=2),
+                **base,
+            ),
         )

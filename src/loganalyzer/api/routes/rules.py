@@ -12,13 +12,16 @@ router = APIRouter(prefix="/api/v1/rules", tags=["rules"])
     "",
     response_model=RuleOut,
     status_code=status.HTTP_201_CREATED,
-    responses=responses(401, 409, 422, ok_200="Правило з тим самим визначенням уже існує"),
+    responses=responses(
+        401, 409, 422, ok_200="Правило з тим самим визначенням уже існує"
+    ),
     summary="Створення правила виявлення",
 )
 def create_rule(
     body: RuleCreate, user: CurrentUser, c: ContainerDep, response: Response
 ) -> RuleOut:
-    """Ідемпотентне створення: повтор того самого запиту повертає 200 і наявне правило;
+    """Ідемпотентне створення: повтор того самого запиту повертає 200 і наявне
+    правило;
     та сама назва з іншим визначенням — 409."""
     rule, created = c.rules.create(user, body)
     if created:
@@ -29,9 +32,14 @@ def create_rule(
 
 
 @router.get(
-    "", response_model=PageOut[RuleOut], responses=responses(401, 422), summary="Перелік правил"
+    "",
+    response_model=PageOut[RuleOut],
+    responses=responses(401, 422),
+    summary="Перелік правил",
 )
-def list_rules(user: CurrentUser, c: ContainerDep, p: PageParams) -> PageOut[RuleOut]:
+def list_rules(
+    user: CurrentUser, c: ContainerDep, p: PageParams
+) -> PageOut[RuleOut]:
     return page_of(c.rules.list_page(user, p.page, p.page_size), RuleOut.of)
 
 
@@ -51,7 +59,9 @@ def get_rule(rule_id: int, user: CurrentUser, c: ContainerDep) -> RuleOut:
     responses=responses(401, 404, 422),
     summary="Зміна правила",
 )
-def update_rule(rule_id: int, body: RuleUpdate, user: CurrentUser, c: ContainerDep) -> RuleOut:
+def update_rule(
+    rule_id: int, body: RuleUpdate, user: CurrentUser, c: ContainerDep
+) -> RuleOut:
     return RuleOut.of(c.rules.update(user, rule_id, body))
 
 

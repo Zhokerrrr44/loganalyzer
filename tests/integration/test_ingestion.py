@@ -10,7 +10,12 @@ from sqlalchemy import func, select
 
 from loganalyzer.bootstrap import Container
 from loganalyzer.domain.errors import ConflictError, NotFoundError
-from loganalyzer.domain.models import IncidentStatus, LogFileStatus, RuleKind, User
+from loganalyzer.domain.models import (
+    IncidentStatus,
+    LogFileStatus,
+    RuleKind,
+    User,
+)
 from loganalyzer.services.schemas import ConditionIn, RuleCreate
 from loganalyzer.storage.orm import IncidentRow, RequestRow
 from tests.helpers import at, incident_log, line, write
@@ -21,7 +26,9 @@ def _rule(c: Container, user: User, threshold: int = 20) -> None:
         user,
         RuleCreate(
             name="5xx",
-            condition=ConditionIn(kind=RuleKind.SERVER_ERRORS, threshold=threshold),
+            condition=ConditionIn(
+                kind=RuleKind.SERVER_ERRORS, threshold=threshold
+            ),
             window=60,
         ),
     )
@@ -46,10 +53,17 @@ def test_process_counts_lines_and_creates_one_incident(
     assert res.logfile.status is LogFileStatus.PROCESSED
     assert res.logfile.lines_processed == 232
     assert res.logfile.lines_rejected == 2
-    assert res.incidents_created == 1  # 30 помилок 5xx за хвилину -> один інцидент
+    assert (
+        res.incidents_created == 1
+    )  # 30 помилок 5xx за хвилину -> один інцидент
     assert _count(container, RequestRow) == 230
     page = container.incidents.list_page(
-        alice, status=IncidentStatus.OPEN, rule_id=None, logfile_id=lid, page=1, page_size=10
+        alice,
+        status=IncidentStatus.OPEN,
+        rule_id=None,
+        logfile_id=lid,
+        page=1,
+        page_size=10,
     )
     assert page.total == 1 and page.items[0].hits == 30
 
@@ -61,15 +75,21 @@ def test_same_file_twice_creates_no_duplicates(
     path = write(tmp_path / "a.log", incident_log())
     lid = _upload(container, alice, path)
     container.ingestion.process(lid)
-    lf2, created = container.ingestion.register(alice, container.storage.import_path(path), "copy")
+    lf2, created = container.ingestion.register(
+        alice, container.storage.import_path(path), "copy"
+    )
     assert created is False and lf2.id == lid
-    assert container.ingestion.process(lid).incidents_created == 0  # уже оброблено
+    assert (
+        container.ingestion.process(lid).incidents_created == 0
+    )  # уже оброблено
     assert container.ingestion.reanalyze(alice, lid) == 0  # повторний аналіз
     assert _count(container, IncidentRow) == 1
     assert _count(container, RequestRow) == 230
 
 
-def test_reanalyze_applies_new_rule_once(container: Container, alice: User, tmp_path: Path) -> None:
+def test_reanalyze_applies_new_rule_once(
+    container: Container, alice: User, tmp_path: Path
+) -> None:
     lid = _upload(container, alice, write(tmp_path / "a.log", incident_log()))
     container.ingestion.process(lid)
     assert _count(container, IncidentRow) == 0
@@ -79,7 +99,10 @@ def test_reanalyze_applies_new_rule_once(container: Container, alice: User, tmp_
 
 
 def test_crash_mid_file_resumes_from_committed_position(
-    container: Container, alice: User, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    container: Container,
+    alice: User,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     lines = [line(at(i), ip=f"10.0.0.{i % 9}") for i in range(1000)]
     lid = _upload(container, alice, write(tmp_path / "big.log", lines))
@@ -109,10 +132,14 @@ def test_crash_mid_file_resumes_from_committed_position(
     res = container.ingestion.process(lid)
     assert res.logfile.status is LogFileStatus.PROCESSED
     assert res.logfile.lines_processed == 1000
-    assert _count(container, RequestRow) == 1000  # без дублів після відновлення
+    assert (
+        _count(container, RequestRow) == 1000
+    )  # без дублів після відновлення
 
 
-def test_gzip_file_is_supported(container: Container, alice: User, tmp_path: Path) -> None:
+def test_gzip_file_is_supported(
+    container: Container, alice: User, tmp_path: Path
+) -> None:
     path = tmp_path / "access.log.1.gz"
     with gzip.open(path, "wt") as fh:
         fh.write("\n".join(line(at(i)) for i in range(50)) + "\n")

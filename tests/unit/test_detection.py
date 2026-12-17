@@ -17,7 +17,9 @@ def _feed(det: WindowDetector, lines: list[str]) -> list:  # type: ignore[type-a
 
 def test_one_incident_per_window_not_per_request() -> None:
     det = WindowDetector([(1, FIVE_XX)])
-    found = _feed(det, [line(at(i), status=500) for i in range(50)])  # 50 помилок за 50 с
+    found = _feed(
+        det, [line(at(i), status=500) for i in range(50)]
+    )  # 50 помилок за 50 с
     assert len(found) == 1
     assert found[0].hits == 50
     assert found[0].window_start == datetime(2026, 11, 10, 10, 0, tzinfo=UTC)
@@ -33,7 +35,9 @@ def test_threshold_is_strictly_greater() -> None:
 
 def test_errors_split_between_windows() -> None:
     det = WindowDetector([(1, FIVE_XX)])
-    lines = [line(at(i), status=500) for i in range(30, 90)]  # 30 у першому вікні, 30 у другому
+    lines = [
+        line(at(i), status=500) for i in range(30, 90)
+    ]  # 30 у першому вікні, 30 у другому
     found = _feed(det, lines)
     assert [d.hits for d in found] == [30, 30]
 
@@ -60,7 +64,9 @@ def test_client_errors_and_slow_requests() -> None:
         ]
     )
     lines = [line(at(i), status=404) for i in range(3)]
-    lines += [line(at(10 + i), rt=2.5) for i in range(3)] + [line(at(20), rt=None)]
+    lines += [line(at(10 + i), rt=2.5) for i in range(3)] + [
+        line(at(20), rt=None)
+    ]
     found = _feed(det, lines)
     assert sorted((d.rule_id, d.hits) for d in found) == [(1, 3), (2, 3)]
 
@@ -87,9 +93,13 @@ def test_state_does_not_grow_with_input() -> None:
 
 
 def test_late_record_within_grace_is_counted() -> None:
-    det = WindowDetector([(1, RuleCondition(RuleKind.SERVER_ERRORS, 2, 60))], grace_s=60)
+    det = WindowDetector(
+        [(1, RuleCondition(RuleKind.SERVER_ERRORS, 2, 60))], grace_s=60
+    )
     det.feed(parse_line(line(at(61), status=200)))
-    det.feed(parse_line(line(at(1), status=500)))  # запізнілий запис у попереднє вікно
+    det.feed(
+        parse_line(line(at(1), status=500))
+    )  # запізнілий запис у попереднє вікно
     det.feed(parse_line(line(at(2), status=500)))
     det.feed(parse_line(line(at(3), status=500)))
     found = det.flush()

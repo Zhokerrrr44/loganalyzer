@@ -4,16 +4,27 @@ from __future__ import annotations
 
 from loganalyzer.domain.errors import AuthenticationError, ConflictError
 from loganalyzer.domain.models import Role, User
-from loganalyzer.services.ports import PasswordHasher, TokenCodec, UnitOfWorkFactory
+from loganalyzer.services.ports import (
+    PasswordHasher,
+    TokenCodec,
+    UnitOfWorkFactory,
+)
 
 
 class AuthService:
-    def __init__(self, uow: UnitOfWorkFactory, hasher: PasswordHasher, tokens: TokenCodec) -> None:
+    def __init__(
+        self,
+        uow: UnitOfWorkFactory,
+        hasher: PasswordHasher,
+        tokens: TokenCodec,
+    ) -> None:
         self._uow = uow
         self._hasher = hasher
         self._tokens = tokens
 
-    def register(self, email: str, password: str, role: Role = Role.USER) -> User:
+    def register(
+        self, email: str, password: str, role: Role = Role.USER
+    ) -> User:
         email = email.lower()
         with self._uow() as uow:
             if uow.users.get_by_email(email) is not None:
@@ -26,13 +37,19 @@ class AuthService:
         """Ідемпотентне створення облікового запису (для seed і CLI)."""
         with self._uow() as uow:
             existing = uow.users.get_by_email(email.lower())
-        return existing if existing is not None else self.register(email, password, role)
+        return (
+            existing
+            if existing is not None
+            else self.register(email, password, role)
+        )
 
     def login(self, email: str, password: str) -> str:
         with self._uow() as uow:
             user = uow.users.get_by_email(email.lower())
         # Однакова відповідь для невідомої адреси та хибного пароля.
-        if user is None or not self._hasher.verify(password, user.password_hash):
+        if user is None or not self._hasher.verify(
+            password, user.password_hash
+        ):
             raise AuthenticationError("невірна адреса або пароль")
         return self._tokens.issue(user.id)
 

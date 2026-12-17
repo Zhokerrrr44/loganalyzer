@@ -59,12 +59,17 @@ def problem(
         **extra,
     }
     return JSONResponse(
-        jsonable_encoder(body), status_code=status, media_type=PROBLEM_JSON, headers=headers
+        jsonable_encoder(body),
+        status_code=status,
+        media_type=PROBLEM_JSON,
+        headers=headers,
     )
 
 
 def internal_error(request: Request) -> JSONResponse:
-    """Відповідь 500 без трасування стека: деталі — лише в журналі за request_id."""
+    """Відповідь 500 без трасування стека: деталі — лише в журналі за
+    request_id.
+    """
     log.exception("unhandled error")
     return problem(
         500,
@@ -78,14 +83,25 @@ def internal_error(request: Request) -> JSONResponse:
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
-        status = next((s for cls, s in STATUS_BY_ERROR.items() if isinstance(exc, cls)), 500)
+        status = next(
+            (s for cls, s in STATUS_BY_ERROR.items() if isinstance(exc, cls)),
+            500,
+        )
         headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
-        return problem(status, exc.code, exc.title, exc.detail, request, headers=headers)
+        return problem(
+            status, exc.code, exc.title, exc.detail, request, headers=headers
+        )
 
     @app.exception_handler(RequestValidationError)
-    async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def _validation(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
         errors = [
-            {"loc": list(e.get("loc", ())), "msg": e.get("msg", ""), "type": e.get("type", "")}
+            {
+                "loc": list(e.get("loc", ())),
+                "msg": e.get("msg", ""),
+                "type": e.get("type", ""),
+            }
             for e in exc.errors()
         ]
         return problem(
@@ -98,9 +114,15 @@ def install_error_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(StarletteHTTPException)
-    async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
-        code = {404: "not-found", 405: "method-not-allowed"}.get(exc.status_code, "http-error")
-        return problem(exc.status_code, code, "Помилка HTTP", str(exc.detail), request)
+    async def _http(
+        request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
+        code = {404: "not-found", 405: "method-not-allowed"}.get(
+            exc.status_code, "http-error"
+        )
+        return problem(
+            exc.status_code, code, "Помилка HTTP", str(exc.detail), request
+        )
 
 
 type OpenApiResponses = dict[int | str, dict[str, Any]]
@@ -109,15 +131,37 @@ type OpenApiResponses = dict[int | str, dict[str, Any]]
 def responses(*codes: int, ok_200: str | None = None) -> OpenApiResponses:
     """Опис помилок для специфікації OpenAPI з прикладами."""
     examples = {
-        401: ("unauthorized", "Потрібна автентифікація", "недійсний або прострочений токен"),
-        403: ("forbidden", "Недостатньо прав", "операція доступна лише адміністратору"),
+        401: (
+            "unauthorized",
+            "Потрібна автентифікація",
+            "недійсний або прострочений токен",
+        ),
+        403: (
+            "forbidden",
+            "Недостатньо прав",
+            "операція доступна лише адміністратору",
+        ),
         404: ("not-found", "Ресурс не знайдено", "інцидент 42 не знайдено"),
-        409: ("conflict", "Конфлікт стану ресурсу", "інцидент 42 вже закрито з іншою причиною"),
-        413: ("payload-too-large", "Файл перевищує допустимий розмір", "файл більший за 200 МБ"),
-        422: ("validation-error", "Помилка валідації", "вхідні дані не відповідають схемі"),
+        409: (
+            "conflict",
+            "Конфлікт стану ресурсу",
+            "інцидент 42 вже закрито з іншою причиною",
+        ),
+        413: (
+            "payload-too-large",
+            "Файл перевищує допустимий розмір",
+            "файл більший за 200 МБ",
+        ),
+        422: (
+            "validation-error",
+            "Помилка валідації",
+            "вхідні дані не відповідають схемі",
+        ),
         503: ("unavailable", "Сервіс недоступний", "база даних недоступна"),
     }
-    out: OpenApiResponses = {} if ok_200 is None else {200: {"description": ok_200}}
+    out: OpenApiResponses = (
+        {} if ok_200 is None else {200: {"description": ok_200}}
+    )
     for c in codes:
         code, title, detail = examples[c]
         out[c] = {

@@ -37,7 +37,9 @@ class Problem(BaseModel):
     title: str = Field(examples=["Ресурс не знайдено"])
     status: int = Field(examples=[404])
     detail: str = Field(examples=["інцидент 42 не знайдено"])
-    instance: str | None = Field(default=None, examples=["/api/v1/incidents/42"])
+    instance: str | None = Field(
+        default=None, examples=["/api/v1/incidents/42"]
+    )
     request_id: str | None = None
     errors: list[dict[str, Any]] | None = None
 
@@ -127,7 +129,9 @@ class RuleOut(BaseModel):
             id=r.id,
             owner_id=r.owner_id,
             name=r.name,
-            condition=ConditionOut(kind=c.kind, threshold=c.threshold, slow_ms=c.slow_ms),
+            condition=ConditionOut(
+                kind=c.kind, threshold=c.threshold, slow_ms=c.slow_ms
+            ),
             window=c.window_s,
             is_active=r.is_active,
             tags=list(r.tags),

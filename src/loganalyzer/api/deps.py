@@ -24,7 +24,9 @@ def get_container(request: Request) -> Container:
 ContainerDep = Annotated[Container, Depends(get_container)]
 
 
-def current_user(container: ContainerDep, token: Annotated[str | None, Depends(oauth2)]) -> User:
+def current_user(
+    container: ContainerDep, token: Annotated[str | None, Depends(oauth2)]
+) -> User:
     if not token:
         raise AuthenticationError("відсутній токен доступу")
     return container.auth.resolve(token)
@@ -41,7 +43,9 @@ class Pagination:
 
 def pagination(
     page: Annotated[int, Query(ge=1, description="Номер сторінки, з 1")] = 1,
-    page_size: Annotated[int, Query(ge=1, le=200, description="Записів на сторінці")] = 50,
+    page_size: Annotated[
+        int, Query(ge=1, le=200, description="Записів на сторінці")
+    ] = 50,
 ) -> Pagination:
     return Pagination(page, page_size)
 
@@ -53,4 +57,8 @@ def utc(value: datetime | None) -> datetime | None:
     """Час без зони трактується як UTC."""
     if value is None:
         return None
-    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+    return (
+        value.replace(tzinfo=UTC)
+        if value.tzinfo is None
+        else value.astimezone(UTC)
+    )

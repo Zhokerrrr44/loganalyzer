@@ -41,7 +41,9 @@ def list_incidents(
     responses=responses(401, 404),
     summary="Інцидент за ідентифікатором",
 )
-def get_incident(incident_id: int, user: CurrentUser, c: ContainerDep) -> IncidentOut:
+def get_incident(
+    incident_id: int, user: CurrentUser, c: ContainerDep
+) -> IncidentOut:
     return IncidentOut.of(c.incidents.get(user, incident_id))
 
 

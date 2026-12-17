@@ -53,7 +53,9 @@ def container(settings: Settings) -> Iterator[Container]:
 
 @pytest.fixture
 def client(container: Container) -> Iterator[TestClient]:
-    with TestClient(create_app(container), raise_server_exceptions=False) as tc:
+    with TestClient(
+        create_app(container), raise_server_exceptions=False
+    ) as tc:
         yield tc
 
 
@@ -69,11 +71,15 @@ def bob(container: Container) -> User:
 
 @pytest.fixture
 def admin(container: Container) -> User:
-    return container.auth.register("root@example.com", "root-pass-1", Role.ADMIN)
+    return container.auth.register(
+        "root@example.com", "root-pass-1", Role.ADMIN
+    )
 
 
 def _headers(client: TestClient, email: str, password: str) -> dict[str, str]:
-    r = client.post("/api/v1/auth/token", data={"username": email, "password": password})
+    r = client.post(
+        "/api/v1/auth/token", data={"username": email, "password": password}
+    )
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 

@@ -14,7 +14,9 @@ runner = CliRunner()
 
 
 @pytest.fixture
-def env(monkeypatch: pytest.MonkeyPatch, settings: object, tmp_path: Path) -> Path:
+def env(
+    monkeypatch: pytest.MonkeyPatch, settings: object, tmp_path: Path
+) -> Path:
     s = settings
     monkeypatch.setenv("DATABASE_URL", s.database_url)  # type: ignore[attr-defined]
     monkeypatch.setenv("UPLOAD_DIR", str(tmp_path / "uploads"))
@@ -50,15 +52,32 @@ def test_ingest_dir_watch_and_generate(env: Path) -> None:
     assert out.exit_code == 0 and "рядків 232, відхилено 2" in out.output
     w = runner.invoke(app, ["watch", str(logs), "--once"])
     assert "вже був завантажений" in w.output
-    gen = runner.invoke(app, ["generate-log", str(env / "g.log"), "--lines", "300"])
+    gen = runner.invoke(
+        app, ["generate-log", str(env / "g.log"), "--lines", "300"]
+    )
     assert gen.exit_code == 0
     assert len((env / "g.log").read_text().splitlines()) == 300
 
 
 def test_create_user_and_fetch_failure(env: Path) -> None:
-    r = runner.invoke(app, ["create-user", "ops@example.com", "--admin", "--password", "pw-123456"])
+    r = runner.invoke(
+        app,
+        [
+            "create-user",
+            "ops@example.com",
+            "--admin",
+            "--password",
+            "pw-123456",
+        ],
+    )
     assert "роль admin" in r.output
     bad = runner.invoke(
-        app, ["fetch", "http://127.0.0.1:9/access.log", "--user", "ops@example.com"]
+        app,
+        [
+            "fetch",
+            "http://127.0.0.1:9/access.log",
+            "--user",
+            "ops@example.com",
+        ],
     )
     assert bad.exit_code == 1

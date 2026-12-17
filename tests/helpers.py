@@ -36,7 +36,10 @@ def write(path: Path, lines: list[str]) -> Path:
 def incident_log() -> list[str]:
     """Хвилина з 30 відповідями 5xx (10:00) + фон + 2 битих рядки."""
     out = [line(at(i * 2), status=503, path="/api/orders") for i in range(30)]
-    out += [line(at(120 + i), path="/catalog", ip=f"192.0.2.{i % 50}") for i in range(200)]
+    out += [
+        line(at(120 + i), path="/catalog", ip=f"192.0.2.{i % 50}")
+        for i in range(200)
+    ]
     out.insert(10, "garbage line")
     out.insert(50, "")
     return out

@@ -23,13 +23,17 @@ def search_requests(
     p: PageParams,
     logfile_id: int | None = None,
     status: Annotated[int | None, Query(ge=100, le=599)] = None,
-    status_class: Annotated[int | None, Query(ge=1, le=5, description="5 -> 5xx")] = None,
-    path: Annotated[str | None, Query(max_length=2048, description="Префікс шляху")] = None,
+    status_class: Annotated[
+        int | None, Query(ge=1, le=5, description="5 -> 5xx")
+    ] = None,
+    path: Annotated[
+        str | None, Query(max_length=2048, description="Префікс шляху")
+    ] = None,
     ip: Annotated[str | None, Query(max_length=45)] = None,
     ts_from: Annotated[datetime | None, Query(alias="from")] = None,
     ts_to: Annotated[datetime | None, Query(alias="to")] = None,
 ) -> PageOut[RequestOut]:
-    """Перегляд запитів із фільтрами; фільтрація й пагінація виконуються в БД."""
+    """Перегляд запитів; фільтрація й пагінація виконуються в БД."""
     flt = RequestFilter(
         logfile_id=logfile_id,
         status=status,
@@ -39,4 +43,7 @@ def search_requests(
         ts_from=utc(ts_from),
         ts_to=utc(ts_to),
     )
-    return page_of(c.reports.search_requests(user, flt, p.page, p.page_size), RequestOut.of)
+    return page_of(
+        c.reports.search_requests(user, flt, p.page, p.page_size),
+        RequestOut.of,
+    )

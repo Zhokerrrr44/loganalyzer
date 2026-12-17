@@ -3,7 +3,12 @@ from datetime import UTC, datetime
 import pytest
 
 from loganalyzer.domain.errors import LineParseError
-from loganalyzer.domain.parser import ParseStats, parse_line, parse_stream, parse_time_local
+from loganalyzer.domain.parser import (
+    ParseStats,
+    parse_line,
+    parse_stream,
+    parse_time_local,
+)
 from tests.helpers import line
 
 VALID = (
@@ -15,7 +20,9 @@ VALID = (
 def test_parses_combined_line_with_request_time() -> None:
     r = parse_line(VALID)
     assert r.ip == "203.0.113.7"
-    assert r.ts == datetime(2026, 10, 10, 10, 55, 36, tzinfo=UTC)  # +0300 -> UTC
+    assert r.ts == datetime(
+        2026, 10, 10, 10, 55, 36, tzinfo=UTC
+    )  # +0300 -> UTC
     assert (r.method, r.path, r.protocol) == ("GET", "/api/items", "HTTP/1.1")
     assert (r.status, r.size_bytes) == (200, 2326)
     assert r.referer == "https://example.com/"

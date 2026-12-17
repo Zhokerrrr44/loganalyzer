@@ -39,7 +39,7 @@ class RuleKind(StrEnum):
 
 
 class Observed(Protocol):
-    """Мінімальний набір полів запиту, потрібний для перевірки умови правила."""
+    """Мінімальний набір полів запиту для перевірки умови правила."""
 
     @property
     def ts(self) -> datetime: ...
@@ -79,7 +79,9 @@ class LogRecord:
 
 @dataclass(frozen=True, slots=True)
 class RuleCondition:
-    """Умова правила: «понад threshold подій виду kind за вікно window_s секунд»."""
+    """Умова правила: «понад threshold подій виду kind за вікно window_s
+    секунд».
+    """
 
     kind: RuleKind
     threshold: int
@@ -91,12 +93,22 @@ class RuleCondition:
             raise InvalidInputError("threshold має бути не меншим за 1")
         if not MIN_WINDOW_S <= self.window_s <= MAX_WINDOW_S:
             raise InvalidInputError(
-                f"window має бути в межах {MIN_WINDOW_S}..{MAX_WINDOW_S} секунд"
+                f"window має бути в межах "
+                f"{MIN_WINDOW_S}..{MAX_WINDOW_S} секунд"
             )
-        if self.kind is RuleKind.SLOW_REQUESTS and (self.slow_ms is None or self.slow_ms < 1):
-            raise InvalidInputError("для slow_requests потрібно задати slow_ms > 0")
-        if self.kind is not RuleKind.SLOW_REQUESTS and self.slow_ms is not None:
-            raise InvalidInputError("slow_ms допустимий лише для slow_requests")
+        if self.kind is RuleKind.SLOW_REQUESTS and (
+            self.slow_ms is None or self.slow_ms < 1
+        ):
+            raise InvalidInputError(
+                "для slow_requests потрібно задати slow_ms > 0"
+            )
+        if (
+            self.kind is not RuleKind.SLOW_REQUESTS
+            and self.slow_ms is not None
+        ):
+            raise InvalidInputError(
+                "slow_ms допустимий лише для slow_requests"
+            )
 
     def matches(self, item: Observed) -> bool:
         match self.kind:
@@ -108,10 +120,13 @@ class RuleCondition:
                 return True
             case RuleKind.SLOW_REQUESTS:
                 assert self.slow_ms is not None  # гарантовано __post_init__
-                return item.duration_ms is not None and item.duration_ms > self.slow_ms
+                return (
+                    item.duration_ms is not None
+                    and item.duration_ms > self.slow_ms
+                )
 
     def key_of(self, item: Observed) -> str:
-        """Ключ групування всередині вікна: IP для сплесків, інакше один кошик."""
+        """Ключ групування у вікні: IP для сплесків, інакше один кошик."""
         return item.ip if self.kind is RuleKind.IP_BURST else ""
 
 
@@ -174,8 +189,12 @@ class Rule:
     tags: tuple[str, ...]
     created_at: datetime
 
-    def same_definition(self, condition: RuleCondition, tags: tuple[str, ...]) -> bool:
-        return self.condition == condition and sorted(self.tags) == sorted(tags)
+    def same_definition(
+        self, condition: RuleCondition, tags: tuple[str, ...]
+    ) -> bool:
+        return self.condition == condition and sorted(self.tags) == sorted(
+            tags
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,11 +233,15 @@ class Incident:
         if not reason:
             raise InvalidInputError("причина закриття не може бути порожньою")
         if len(reason) > MAX_REASON_LEN:
-            raise InvalidInputError(f"причина довша за {MAX_REASON_LEN} символів")
+            raise InvalidInputError(
+                f"причина довша за {MAX_REASON_LEN} символів"
+            )
         if self.status is IncidentStatus.CLOSED:
             if self.close_reason == reason:
                 return False
-            raise ConflictError(f"інцидент {self.id} вже закрито з іншою причиною")
+            raise ConflictError(
+                f"інцидент {self.id} вже закрито з іншою причиною"
+            )
         if at < self.opened_at:
             raise InvalidInputError("час закриття раніший за час відкриття")
         self.status = IncidentStatus.CLOSED
@@ -230,7 +253,9 @@ class Incident:
 
 @dataclass(frozen=True, slots=True)
 class RequestEntry:
-    """Збережений запит у вигляді, придатному для перегляду й повторного аналізу."""
+    """Збережений запит у вигляді, придатному для перегляду й повторного
+    аналізу.
+    """
 
     id: int
     logfile_id: int

@@ -36,8 +36,18 @@ FORBIDDEN: dict[str, tuple[str, ...]] = {
         "loganalyzer.bootstrap",
     ),
     # Адаптери не знають про інтерфейсний шар.
-    "storage": ("fastapi", "loganalyzer.api", "loganalyzer.cli", "loganalyzer.sources"),
-    "sources": ("fastapi", "sqlalchemy", "loganalyzer.api", "loganalyzer.storage"),
+    "storage": (
+        "fastapi",
+        "loganalyzer.api",
+        "loganalyzer.cli",
+        "loganalyzer.sources",
+    ),
+    "sources": (
+        "fastapi",
+        "sqlalchemy",
+        "loganalyzer.api",
+        "loganalyzer.storage",
+    ),
 }
 
 
@@ -59,6 +69,8 @@ def test_layer_dependencies(layer: str) -> None:
         if "migrations" in file.parts:
             continue
         for name in _imports(file):
-            if any(name == f or name.startswith(f + ".") for f in FORBIDDEN[layer]):
+            if any(
+                name == f or name.startswith(f + ".") for f in FORBIDDEN[layer]
+            ):
                 violations.append(f"{file.relative_to(PKG)} -> {name}")
     assert not violations, "\n".join(violations)

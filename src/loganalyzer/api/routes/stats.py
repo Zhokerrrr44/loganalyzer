@@ -5,7 +5,12 @@ from fastapi import APIRouter, Query
 
 from loganalyzer.api.deps import ContainerDep, CurrentUser, utc
 from loganalyzer.api.errors import responses
-from loganalyzer.api.schemas import LoadOut, MinuteLoadOut, PathStatOut, StatusCountOut
+from loganalyzer.api.schemas import (
+    LoadOut,
+    MinuteLoadOut,
+    PathStatOut,
+    StatusCountOut,
+)
 
 router = APIRouter(prefix="/api/v1/stats", tags=["stats"])
 

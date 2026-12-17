@@ -33,23 +33,35 @@ NAMING = {
 
 
 class UtcDateTime(TypeDecorator[datetime]):
-    """Зберігає час у UTC і завжди повертає datetime з tzinfo=UTC (також для SQLite)."""
+    """Зберігає час у UTC і завжди повертає datetime з tzinfo=UTC (також для
+    SQLite).
+    """
 
     impl = DateTime(timezone=True)
     cache_ok = True
 
-    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+    def process_bind_param(
+        self, value: datetime | None, dialect: Dialect
+    ) -> datetime | None:
         if value is None:
             return None
         if value.tzinfo is None:
             raise ValueError("naive datetime is not allowed")
         value = value.astimezone(UTC)
-        return value.replace(tzinfo=None) if dialect.name == "sqlite" else value
+        return (
+            value.replace(tzinfo=None) if dialect.name == "sqlite" else value
+        )
 
-    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+    def process_result_value(
+        self, value: datetime | None, dialect: Dialect
+    ) -> datetime | None:
         if value is None:
             return None
-        return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+        return (
+            value.replace(tzinfo=UTC)
+            if value.tzinfo is None
+            else value.astimezone(UTC)
+        )
 
 
 BigId = BigInteger().with_variant(Integer(), "sqlite")
@@ -61,7 +73,9 @@ class Base(DeclarativeBase):
 
 class UserRow(Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("role IN ('user', 'admin')", name="role"),)
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'admin')", name="role"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
@@ -73,15 +87,22 @@ class UserRow(Base):
 class LogFileRow(Base):
     __tablename__ = "log_files"
     __table_args__ = (
-        UniqueConstraint("owner_id", "checksum", name="uq_log_files_owner_checksum"),
-        CheckConstraint(
-            "status IN ('pending', 'processing', 'processed', 'failed')", name="status"
+        UniqueConstraint(
+            "owner_id", "checksum", name="uq_log_files_owner_checksum"
         ),
-        CheckConstraint("lines_rejected <= lines_processed", name="rejected_le_processed"),
+        CheckConstraint(
+            "status IN ('pending', 'processing', 'processed', 'failed')",
+            name="status",
+        ),
+        CheckConstraint(
+            "lines_rejected <= lines_processed", name="rejected_le_processed"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    owner_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     filename: Mapped[str] = mapped_column(String(255))
     checksum: Mapped[str] = mapped_column(String(64))
     size_bytes: Mapped[int] = mapped_column(BigInteger)
@@ -98,15 +119,20 @@ class RequestRow(Base):
     __tablename__ = "requests"
     __table_args__ = (
         CheckConstraint("status BETWEEN 100 AND 599", name="status_range"),
-        # Індекси під основні запити додаються міграцією 0002 (див. розділ 4.3 записки).
+        # Індекси під основні запити додаються міграцією 0002 (див. розділ 4.3
+        # записки).
         Index("ix_requests_logfile_ts", "logfile_id", "ts"),
         Index("ix_requests_logfile_status", "logfile_id", "status"),
         Index("ix_requests_logfile_path", "logfile_id", "path"),
         Index("ix_requests_ip", "ip"),
     )
 
-    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
-    logfile_id: Mapped[int] = mapped_column(ForeignKey("log_files.id", ondelete="CASCADE"))
+    id: Mapped[int] = mapped_column(
+        BigId, primary_key=True, autoincrement=True
+    )
+    logfile_id: Mapped[int] = mapped_column(
+        ForeignKey("log_files.id", ondelete="CASCADE")
+    )
     ts: Mapped[datetime] = mapped_column(UtcDateTime)
     ip: Mapped[str] = mapped_column(String(45))
     method: Mapped[str] = mapped_column(String(10))
@@ -120,8 +146,12 @@ class RequestRow(Base):
 rule_tags = Table(
     "rule_tags",
     Base.metadata,
-    Column("rule_id", ForeignKey("rules.id", ondelete="CASCADE"), primary_key=True),
-    Column("tag_id", ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True),
+    Column(
+        "rule_id", ForeignKey("rules.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column(
+        "tag_id", ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True
+    ),
 )
 
 
@@ -140,13 +170,16 @@ class RuleRow(Base):
         CheckConstraint("threshold >= 1", name="threshold_positive"),
         CheckConstraint("window_s BETWEEN 10 AND 86400", name="window_range"),
         CheckConstraint(
-            "kind IN ('server_errors', 'client_errors', 'ip_burst', 'slow_requests')",
+            "kind IN ('server_errors', 'client_errors', "
+            "'ip_burst', 'slow_requests')",
             name="kind",
         ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    owner_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     name: Mapped[str] = mapped_column(String(100))
     kind: Mapped[str] = mapped_column(String(32))
     threshold: Mapped[int] = mapped_column(Integer)
@@ -164,19 +197,26 @@ class IncidentRow(Base):
     __tablename__ = "incidents"
     __table_args__ = (
         UniqueConstraint(
-            "rule_id", "logfile_id", "window_start", "key", name="uq_incidents_window"
+            "rule_id",
+            "logfile_id",
+            "window_start",
+            "key",
+            name="uq_incidents_window",
         ),
         CheckConstraint("status IN ('open', 'closed')", name="status"),
         CheckConstraint(
             "(status = 'open' AND closed_at IS NULL) OR "
-            "(status = 'closed' AND closed_at IS NOT NULL AND close_reason IS NOT NULL)",
+            "(status = 'closed' AND closed_at IS NOT NULL "
+            "AND close_reason IS NOT NULL)",
             name="closed_consistency",
         ),
         Index("ix_incidents_status", "status"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    rule_id: Mapped[int] = mapped_column(ForeignKey("rules.id", ondelete="CASCADE"), index=True)
+    rule_id: Mapped[int] = mapped_column(
+        ForeignKey("rules.id", ondelete="CASCADE"), index=True
+    )
     logfile_id: Mapped[int] = mapped_column(
         ForeignKey("log_files.id", ondelete="CASCADE"), index=True
     )
@@ -188,4 +228,6 @@ class IncidentRow(Base):
     opened_at: Mapped[datetime] = mapped_column(UtcDateTime)
     closed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     close_reason: Mapped[str | None] = mapped_column(String(500))
-    closed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    closed_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )

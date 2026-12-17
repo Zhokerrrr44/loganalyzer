@@ -1,4 +1,6 @@
-"""Файлове сховище журналів: потокове збереження з підрахунком SHA-256 і ледаче читання."""
+"""Файлове сховище журналів: потокове збереження з підрахунком SHA-256 і ледаче
+читання.
+"""
 
 from __future__ import annotations
 
@@ -38,7 +40,7 @@ class LocalLogStorage:
     async def store(
         self, chunks: AsyncIterator[bytes], filename: str, max_bytes: int
     ) -> StoredFile:
-        """Зберігає потік частинами: файл не завантажується в пам'ять цілком."""
+        """Зберігає потік частинами, не завантажуючи файл у пам'ять."""
         dest = self._new_path(filename)
         h = hashlib.sha256()
         size = 0
@@ -47,7 +49,9 @@ class LocalLogStorage:
                 async for chunk in chunks:
                     size += len(chunk)
                     if size > max_bytes:
-                        raise PayloadTooLargeError(f"файл більший за {max_bytes} байт")
+                        raise PayloadTooLargeError(
+                            f"файл більший за {max_bytes} байт"
+                        )
                     h.update(chunk)
                     out.write(chunk)
         except BaseException:
@@ -64,15 +68,21 @@ class LocalLogStorage:
             raise InvalidInputError(f"файл {path} не існує")
         dest = self._new_path(path.name)
         shutil.copyfile(path, dest)
-        return StoredFile(dest, sha256_of(dest), dest.stat().st_size, path.name)
+        return StoredFile(
+            dest, sha256_of(dest), dest.stat().st_size, path.name
+        )
 
     @contextmanager
     def read_lines(self, path: Path, skip: int = 0) -> Iterator[Iterator[str]]:
-        """Ледаче порядкове читання; підтримує .gz; некоректні байти замінюються."""
+        """Ледаче порядкове читання; підтримує .gz; некоректні байти
+        замінюються.
+        """
         with path.open("rb") as probe:
             is_gzip = probe.read(2) == GZIP_MAGIC
         opener = gzip.open if is_gzip else open
-        with opener(path, "rt", encoding="utf-8", errors="replace", newline="") as fh:
+        with opener(
+            path, "rt", encoding="utf-8", errors="replace", newline=""
+        ) as fh:
             yield islice(fh, skip, None)
 
     def delete(self, path: Path) -> None:

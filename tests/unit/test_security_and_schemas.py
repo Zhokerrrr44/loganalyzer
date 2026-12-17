@@ -44,7 +44,11 @@ def test_rule_create_validation() -> None:
     ok = RuleCreate.model_validate(
         {
             "name": "slow",
-            "condition": {"kind": "slow_requests", "threshold": 3, "slow_ms": 800},
+            "condition": {
+                "kind": "slow_requests",
+                "threshold": 3,
+                "slow_ms": 800,
+            },
             "window": 300,
             "tags": ["Performance", "performance", " ops "],
         }
@@ -53,15 +57,28 @@ def test_rule_create_validation() -> None:
     assert ok.to_condition().slow_ms == 800
     with pytest.raises(ValidationError):
         RuleCreate.model_validate(
-            {"name": "x", "condition": {"kind": "slow_requests", "threshold": 3}, "window": 60}
+            {
+                "name": "x",
+                "condition": {"kind": "slow_requests", "threshold": 3},
+                "window": 60,
+            }
         )
     with pytest.raises(ValidationError):
         RuleCreate.model_validate(
-            {"name": "x", "condition": {"kind": "ip_burst", "threshold": 3}, "window": 5}
+            {
+                "name": "x",
+                "condition": {"kind": "ip_burst", "threshold": 3},
+                "window": 5,
+            }
         )
     with pytest.raises(ValidationError):
         RuleCreate.model_validate(
-            {"name": "x", "condition": {"kind": "ip_burst", "threshold": 3}, "window": 60, "x": 1}
+            {
+                "name": "x",
+                "condition": {"kind": "ip_burst", "threshold": 3},
+                "window": 60,
+                "x": 1,
+            }
         )
 
 
@@ -72,7 +89,9 @@ def test_tag_name_pattern() -> None:
 
 
 def test_json_formatter_redacts_secrets_and_adds_request_id() -> None:
-    rec = logging.LogRecord("t", logging.INFO, __file__, 1, "hello %s", ("world",), None)
+    rec = logging.LogRecord(
+        "t", logging.INFO, __file__, 1, "hello %s", ("world",), None
+    )
     rec.password = "p@ss"
     rec.authorization = "Bearer abc"
     rec.logfile_id = 7

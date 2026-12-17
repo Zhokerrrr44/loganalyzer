@@ -20,12 +20,16 @@ type _Slot = tuple[int, int, str]  # (rule_id, window_start_epoch, key)
 
 class WindowDetector:
     def __init__(
-        self, rules: Iterable[tuple[int, RuleCondition]], grace_s: int = DEFAULT_GRACE_S
+        self,
+        rules: Iterable[tuple[int, RuleCondition]],
+        grace_s: int = DEFAULT_GRACE_S,
     ) -> None:
         self._rules = list(rules)
         self._thresholds = {rid: cond.threshold for rid, cond in self._rules}
         self._grace_s = grace_s
-        self._open: dict[int, dict[_Slot, int]] = {}  # window_end -> лічильники
+        self._open: dict[
+            int, dict[_Slot, int]
+        ] = {}  # window_end -> лічильники
         self._ends: list[int] = []  # купа кінців відкритих вікон
         self._watermark = 0
 

@@ -1,4 +1,6 @@
-"""Інтерфейс командного рядка: міграції, seed, збір даних, звіти, запуск сервера."""
+"""Інтерфейс командного рядка: міграції, seed, збір даних, звіти, запуск
+сервера.
+"""
 
 from __future__ import annotations
 
@@ -104,14 +106,20 @@ def seed(
     """Наповнити базу: користувачі, теги, правила, згенерований журнал."""
     c = _container()
     s = c.settings
-    c.auth.ensure_user(s.seed_admin_email, s.seed_admin_password.get_secret_value(), Role.ADMIN)
+    c.auth.ensure_user(
+        s.seed_admin_email,
+        s.seed_admin_password.get_secret_value(),
+        Role.ADMIN,
+    )
     demo = c.auth.ensure_user(DEMO_USER, DEMO_PASSWORD, Role.USER)
     for name, desc in SEED_TAGS.items():
         c.tags.ensure(name, desc)
     for name, kind, threshold, window, slow_ms, tags in SEED_RULES:
         body = RuleCreate(
             name=name,
-            condition=ConditionIn(kind=kind, threshold=threshold, slow_ms=slow_ms),
+            condition=ConditionIn(
+                kind=kind, threshold=threshold, slow_ms=slow_ms
+            ),
             window=window,
             tags=tags,
         )
@@ -151,7 +159,9 @@ def fetch(
     urls: list[str],
     user: Annotated[str, typer.Option(help="email власника")] = DEMO_USER,
 ) -> None:
-    """Завантажити журнали за URL (паралельно, з таймаутом і повторами) та обробити."""
+    """Завантажити журнали за URL (паралельно, з таймаутом і повторами) та
+    обробити.
+    """
     c = _container()
     owner = c.auth.get_by_email(user)
     results = asyncio.run(c.fetcher.fetch_many(urls, c.settings.upload_dir))
@@ -170,11 +180,13 @@ def fetch(
 def watch(
     directory: Path,
     user: Annotated[str, typer.Option(help="email власника")] = DEMO_USER,
-    interval: Annotated[int, typer.Option(min=5, help="період опитування, с")] = 60,
+    interval: Annotated[
+        int, typer.Option(min=5, help="період опитування, с")
+    ] = 60,
     pattern: str = "access.log.*",
     once: bool = False,
 ) -> None:
-    """Збір за розкладом: періодично імпортує нові ротовані журнали з каталогу."""
+    """Збір за розкладом: імпорт нових ротованих журналів з каталогу."""
     c = _container()
     owner = c.auth.get_by_email(user)
     seen: set[tuple[str, int, int]] = set()
@@ -209,7 +221,11 @@ def report(
     r = c.reports.file_report(c.auth.get_by_email(user), logfile_id)
     if as_json:
         typer.echo(
-            json.dumps(FileReportOut.of(r).model_dump(mode="json"), ensure_ascii=False, indent=2)
+            json.dumps(
+                FileReportOut.of(r).model_dump(mode="json"),
+                ensure_ascii=False,
+                indent=2,
+            )
         )
         return
     lf = r.logfile
@@ -218,7 +234,10 @@ def report(
         f"Рядків: {lf.lines_processed}, прийнято {lf.lines_accepted}, "
         f"відхилено {lf.lines_rejected} ({lf.rejected_ratio:.2%})"
     )
-    typer.echo(f"Інциденти: відкритих {r.incidents_open}, закритих {r.incidents_closed}\n")
+    typer.echo(
+        f"Інциденти: відкритих {r.incidents_open}, "
+        f"закритих {r.incidents_closed}\n"
+    )
     total = sum(s.count for s in r.status_codes) or 1
     typer.echo("Код  Кількість   Частка")
     for s in r.status_codes:
@@ -245,14 +264,18 @@ def generate_log(
 @app.command()
 def serve(host: str = "0.0.0.0", port: int = 8000) -> None:  # noqa: S104
     """Запустити HTTP-сервер API."""
-    uvicorn.run("loganalyzer.api.app:create_app", factory=True, host=host, port=port)
+    uvicorn.run(
+        "loganalyzer.api.app:create_app", factory=True, host=host, port=port
+    )
 
 
 def _expand(paths: list[Path]) -> list[Path]:
     out: list[Path] = []
     for p in paths:
         if p.is_dir():
-            found = {f for pat in LOG_PATTERNS for f in p.glob(pat) if f.is_file()}
+            found = {
+                f for pat in LOG_PATTERNS for f in p.glob(pat) if f.is_file()
+            }
             out.extend(sorted(found))
         else:
             out.append(p)

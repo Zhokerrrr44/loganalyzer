@@ -36,7 +36,12 @@ def _incident() -> Incident:
 
 def test_close_sets_reason_time_and_actor() -> None:
     inc = _incident()
-    assert inc.close("  відновлено бекенд  ", NOW + timedelta(minutes=5), by_user=3) is True
+    assert (
+        inc.close(
+            "  відновлено бекенд  ", NOW + timedelta(minutes=5), by_user=3
+        )
+        is True
+    )
     assert inc.status is IncidentStatus.CLOSED
     assert inc.close_reason == "відновлено бекенд"
     assert inc.closed_at == NOW + timedelta(minutes=5)
@@ -71,13 +76,48 @@ def test_close_cannot_precede_opening() -> None:
 @pytest.mark.parametrize(
     ("kwargs", "ok"),
     [
-        ({"kind": RuleKind.SERVER_ERRORS, "threshold": 5, "window_s": 60}, True),
-        ({"kind": RuleKind.SERVER_ERRORS, "threshold": 0, "window_s": 60}, False),
-        ({"kind": RuleKind.SERVER_ERRORS, "threshold": 5, "window_s": 5}, False),
-        ({"kind": RuleKind.SERVER_ERRORS, "threshold": 5, "window_s": 90_000}, False),
-        ({"kind": RuleKind.SLOW_REQUESTS, "threshold": 5, "window_s": 60}, False),
-        ({"kind": RuleKind.SLOW_REQUESTS, "threshold": 5, "window_s": 60, "slow_ms": 500}, True),
-        ({"kind": RuleKind.IP_BURST, "threshold": 5, "window_s": 60, "slow_ms": 500}, False),
+        (
+            {"kind": RuleKind.SERVER_ERRORS, "threshold": 5, "window_s": 60},
+            True,
+        ),
+        (
+            {"kind": RuleKind.SERVER_ERRORS, "threshold": 0, "window_s": 60},
+            False,
+        ),
+        (
+            {"kind": RuleKind.SERVER_ERRORS, "threshold": 5, "window_s": 5},
+            False,
+        ),
+        (
+            {
+                "kind": RuleKind.SERVER_ERRORS,
+                "threshold": 5,
+                "window_s": 90_000,
+            },
+            False,
+        ),
+        (
+            {"kind": RuleKind.SLOW_REQUESTS, "threshold": 5, "window_s": 60},
+            False,
+        ),
+        (
+            {
+                "kind": RuleKind.SLOW_REQUESTS,
+                "threshold": 5,
+                "window_s": 60,
+                "slow_ms": 500,
+            },
+            True,
+        ),
+        (
+            {
+                "kind": RuleKind.IP_BURST,
+                "threshold": 5,
+                "window_s": 60,
+                "slow_ms": 500,
+            },
+            False,
+        ),
     ],
 )
 def test_rule_condition_invariants(kwargs: dict, ok: bool) -> None:  # type: ignore[type-arg]
@@ -102,7 +142,11 @@ def test_log_record_invariants() -> None:
         "duration_ms": 1.0,
     }
     LogRecord(**base)  # type: ignore[arg-type]
-    for bad in ({"ts": NOW.replace(tzinfo=None)}, {"size_bytes": -1}, {"duration_ms": -1.0}):
+    for bad in (
+        {"ts": NOW.replace(tzinfo=None)},
+        {"size_bytes": -1},
+        {"duration_ms": -1.0},
+    ):
         with pytest.raises(ValueError):
             LogRecord(**(base | bad))  # type: ignore[arg-type]
 
@@ -111,14 +155,20 @@ def test_rule_same_definition_ignores_tag_order() -> None:
     cond = RuleCondition(RuleKind.IP_BURST, 10, 60)
     rule = Rule(1, 1, "r", cond, True, ("b", "a"), NOW)
     assert rule.same_definition(cond, ("a", "b"))
-    assert not rule.same_definition(RuleCondition(RuleKind.IP_BURST, 11, 60), ("a", "b"))
+    assert not rule.same_definition(
+        RuleCondition(RuleKind.IP_BURST, 11, 60), ("a", "b")
+    )
 
 
 def test_logfile_ratio_and_page_count() -> None:
-    lf = LogFile(1, 1, "a.log", "x", 10, LogFileStatus.PROCESSED, 200, 3, NOW, NOW)
+    lf = LogFile(
+        1, 1, "a.log", "x", 10, LogFileStatus.PROCESSED, 200, 3, NOW, NOW
+    )
     assert lf.lines_accepted == 197
     assert lf.rejected_ratio == pytest.approx(0.015)
-    empty = LogFile(2, 1, "b.log", "y", 0, LogFileStatus.PENDING, 0, 0, NOW, None)
+    empty = LogFile(
+        2, 1, "b.log", "y", 0, LogFileStatus.PENDING, 0, 0, NOW, None
+    )
     assert empty.rejected_ratio == 0.0
     assert Page([], total=101, page=1, page_size=50).pages == 3
 

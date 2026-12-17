@@ -1,4 +1,4 @@
-"""Структуровані журнали у форматі JSON із наскрізним ідентифікатором запиту."""
+"""Структуровані журнали JSON із наскрізним ідентифікатором запиту."""
 
 from __future__ import annotations
 
@@ -11,7 +11,10 @@ from typing import Any
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
-_STANDARD = set(vars(logging.LogRecord("", 0, "", 0, "", (), None))) | {"message", "asctime"}
+_STANDARD = set(vars(logging.LogRecord("", 0, "", 0, "", (), None))) | {
+    "message",
+    "asctime",
+}
 _SECRET_KEYS = ("password", "token", "authorization", "secret", "cookie")
 
 
@@ -22,7 +25,9 @@ def _redact(key: str, value: Any) -> Any:
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, Any] = {
-            "ts": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds"),
+            "ts": datetime.fromtimestamp(record.created, UTC).isoformat(
+                timespec="milliseconds"
+            ),
             "level": record.levelname,
             "logger": record.name,
             "msg": record.getMessage(),
