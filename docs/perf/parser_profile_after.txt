@@ -1,0 +1,16 @@
+         2396737 function calls in 1.521 seconds
+
+   Ordered by: internal time
+   List reduced from 18 to 8 due to restriction <8>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   199915    0.474    0.000    1.564    0.000 /home/claude/loganalyzer/src/loganalyzer/domain/parser.py:71(parse_line)
+   199655    0.363    0.000    0.489    0.000 /home/claude/loganalyzer/src/loganalyzer/domain/parser.py:40(parse_time_local)
+   199915    0.174    0.000    0.174    0.000 {method 'match' of 're.Pattern' objects}
+   199401    0.114    0.000    1.708    0.000 /home/claude/loganalyzer/src/loganalyzer/domain/parser.py:114(parse_stream)
+   199481    0.077    0.000    0.077    0.000 {method 'astimezone' of 'datetime.datetime' objects}
+   199400    0.072    0.000    0.072    0.000 {built-in method builtins.round}
+   199401    0.068    0.000    1.776    0.000 /home/claude/loganalyzer/scripts/bench_parser.py:33(<genexpr>)
+   199481    0.040    0.000    0.040    0.000 /home/claude/loganalyzer/src/loganalyzer/domain/models.py:69(__post_init__)
+
+

@@ -1,0 +1,16 @@
+         7585765 function calls in 4.375 seconds
+
+   Ordered by: internal time
+   List reduced from 36 to 8 due to restriction <8>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   199655    1.500    0.000    2.611    0.000 /usr/local/lib/python3.13/_strptime.py:516(_strptime)
+   199915    0.515    0.000    4.397    0.000 /home/claude/loganalyzer/src/loganalyzer/domain/parser.py:71(parse_line)
+   399570    0.308    0.000    0.308    0.000 {method 'match' of 're.Pattern' objects}
+   199655    0.297    0.000    2.908    0.000 /usr/local/lib/python3.13/_strptime.py:786(_strptime_datetime)
+   199655    0.132    0.000    3.040    0.000 {built-in method strptime}
+   199401    0.128    0.000    4.558    0.000 /home/claude/loganalyzer/src/loganalyzer/domain/parser.py:114(parse_stream)
+   199655    0.118    0.000    3.239    0.000 /home/claude/loganalyzer/scripts/bench_parser.py:26(parse_time_strptime)
+   199655    0.114    0.000    0.176    0.000 /usr/local/lib/python3.13/locale.py:381(normalize)
+
+

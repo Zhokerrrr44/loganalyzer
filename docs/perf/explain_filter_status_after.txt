@@ -1,0 +1,11 @@
+Limit  (cost=939.49..939.61 rows=50 width=47) (actual time=0.172..0.177 rows=50 loops=1)
+  Buffers: shared hit=271
+  ->  Sort  (cost=939.49..940.85 rows=545 width=47) (actual time=0.172..0.174 rows=50 loops=1)
+        Sort Key: ts, id
+        Sort Method: top-N heapsort  Memory: 31kB
+        Buffers: shared hit=271
+        ->  Index Scan using ix_requests_logfile_status on requests  (cost=0.29..921.38 rows=545 width=47) (actual time=0.005..0.109 rows=456 loops=1)
+              Index Cond: ((logfile_id = '1'::smallint) AND (status = 503))
+              Buffers: shared hit=271
+Planning Time: 0.046 ms
+Execution Time: 0.186 ms

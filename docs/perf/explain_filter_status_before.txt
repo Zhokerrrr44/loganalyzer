@@ -1,0 +1,18 @@
+Limit  (cost=6589.25..6595.08 rows=50 width=47) (actual time=16.532..16.610 rows=50 loops=1)
+  Buffers: shared hit=4426
+  ->  Gather Merge  (cost=6589.25..6638.25 rows=420 width=47) (actual time=16.530..16.604 rows=50 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=4426
+        ->  Sort  (cost=5589.23..5589.75 rows=210 width=47) (actual time=9.493..9.497 rows=45 loops=3)
+              Sort Key: ts, id
+              Sort Method: top-N heapsort  Memory: 31kB
+              Buffers: shared hit=4426
+              Worker 0:  Sort Method: quicksort  Memory: 30kB
+              Worker 1:  Sort Method: quicksort  Memory: 28kB
+              ->  Parallel Seq Scan on requests  (cost=0.00..5582.25 rows=210 width=47) (actual time=0.115..9.394 rows=152 loops=3)
+                    Filter: ((logfile_id = '1'::smallint) AND (status = 503))
+                    Rows Removed by Filter: 66315
+                    Buffers: shared hit=4336
+Planning Time: 0.105 ms
+Execution Time: 16.632 ms

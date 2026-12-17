@@ -1,0 +1,15 @@
+Limit  (cost=3059.74..3059.87 rows=50 width=30) (actual time=0.366..0.372 rows=50 loops=1)
+  Buffers: shared hit=140
+  ->  Sort  (cost=3059.74..3063.36 rows=1449 width=30) (actual time=0.366..0.368 rows=50 loops=1)
+        Sort Key: ts, id
+        Sort Method: top-N heapsort  Memory: 28kB
+        Buffers: shared hit=140
+        ->  Bitmap Heap Scan on requests  (cost=19.65..3011.61 rows=1449 width=30) (actual time=0.034..0.250 rows=1500 loops=1)
+              Recheck Cond: ((ip)::text = '198.51.100.77'::text)
+              Heap Blocks: exact=136
+              Buffers: shared hit=140
+              ->  Bitmap Index Scan on ix_requests_ip  (cost=0.00..19.29 rows=1449 width=0) (actual time=0.023..0.023 rows=1500 loops=1)
+                    Index Cond: ((ip)::text = '198.51.100.77'::text)
+                    Buffers: shared hit=4
+Planning Time: 0.043 ms
+Execution Time: 0.381 ms

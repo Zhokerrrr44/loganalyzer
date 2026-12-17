@@ -1,0 +1,73 @@
+{
+  "lazy_vs_eager": {
+    "50000": {
+      "file_mib": 8.0,
+      "lazy": {
+        "records": 49850,
+        "seconds": 1.46,
+        "peak_mib": 0.03
+      },
+      "eager": {
+        "records": 49850,
+        "seconds": 1.77,
+        "peak_mib": 36.01
+      }
+    },
+    "100000": {
+      "file_mib": 16.1,
+      "lazy": {
+        "records": 99700,
+        "seconds": 2.99,
+        "peak_mib": 0.04
+      },
+      "eager": {
+        "records": 99700,
+        "seconds": 3.71,
+        "peak_mib": 72.09
+      }
+    },
+    "200000": {
+      "file_mib": 32.3,
+      "lazy": {
+        "records": 199400,
+        "seconds": 6.03,
+        "peak_mib": 0.04
+      },
+      "eager": {
+        "records": 199400,
+        "seconds": 6.85,
+        "peak_mib": 144.38
+      }
+    },
+    "400000": {
+      "file_mib": 64.8,
+      "lazy": {
+        "records": 398800,
+        "seconds": 12.79,
+        "peak_mib": 0.05
+      }
+    }
+  },
+  "pipeline": {
+    "50000": {
+      "records": 50000,
+      "seconds": 5.86,
+      "peak_mib": 11.01
+    },
+    "100000": {
+      "records": 100000,
+      "seconds": 13.2,
+      "peak_mib": 10.5
+    },
+    "200000": {
+      "records": 200000,
+      "seconds": 25.21,
+      "peak_mib": 10.5
+    },
+    "400000": {
+      "records": 400000,
+      "seconds": 56.55,
+      "peak_mib": 10.52
+    }
+  }
+}

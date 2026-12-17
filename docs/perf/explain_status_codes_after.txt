@@ -1,0 +1,16 @@
+Finalize GroupAggregate  (cost=1000.30..4940.45 rows=9 width=10) (actual time=13.529..15.406 rows=9 loops=1)
+  Group Key: status
+  Buffers: shared hit=172
+  ->  Gather Merge  (cost=1000.30..4940.32 rows=9 width=10) (actual time=13.391..15.396 rows=11 loops=1)
+        Workers Planned: 1
+        Workers Launched: 1
+        Buffers: shared hit=172
+        ->  Partial GroupAggregate  (cost=0.29..3939.30 rows=9 width=10) (actual time=9.924..10.898 rows=6 loops=2)
+              Group Key: status
+              Buffers: shared hit=172
+              ->  Parallel Index Only Scan using ix_requests_logfile_status on requests  (cost=0.29..3352.74 rows=117294 width=2) (actual time=0.015..5.621 rows=99700 loops=2)
+                    Index Cond: (logfile_id = '1'::smallint)
+                    Heap Fetches: 0
+                    Buffers: shared hit=172
+Planning Time: 0.078 ms
+Execution Time: 15.436 ms
