@@ -301,6 +301,16 @@ class MinuteLoad:
 
 
 @dataclass(frozen=True, slots=True)
+class ReportSnapshot:
+    """Агрегати за запитами файлу. Після обробки файл не змінюється,
+    тому знімок обчислюється один раз і зберігається (матеріалізується)."""
+
+    status_codes: list[StatusCount]
+    slowest_paths: list[PathStat]
+    peak_minutes: list[MinuteLoad]
+
+
+@dataclass(frozen=True, slots=True)
 class FileReport:
     logfile: LogFile
     status_codes: list[StatusCount]

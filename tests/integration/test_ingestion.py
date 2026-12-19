@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from loganalyzer.bootstrap import Container
 from loganalyzer.domain.errors import ConflictError, NotFoundError
@@ -17,7 +17,7 @@ from loganalyzer.domain.models import (
     User,
 )
 from loganalyzer.services.schemas import ConditionIn, RuleCreate
-from loganalyzer.storage.orm import IncidentRow, RequestRow
+from loganalyzer.storage.orm import IncidentRow, LogFileRow, RequestRow
 from tests.helpers import at, incident_log, line, write
 
 
@@ -162,3 +162,44 @@ def test_reanalyze_requires_processed_file(
     lid = _upload(container, alice, write(tmp_path / "a.log", incident_log()))
     with pytest.raises(ConflictError):
         container.ingestion.reanalyze(alice, lid)
+
+
+def test_report_snapshot_is_materialized(
+    container: Container, alice: User, tmp_path: Path
+) -> None:
+    lid = _upload(container, alice, write(tmp_path / "a.log", incident_log()))
+    container.ingestion.process(lid)
+    with container.engine.connect() as conn:
+        raw = conn.scalar(
+            select(LogFileRow.report_json).where(LogFileRow.id == lid)
+        )
+    assert raw is not None  # знімок збережено разом зі статусом processed
+    report = container.reports.file_report(alice, lid)
+    assert {s.status: s.count for s in report.status_codes} == {
+        200: 200,
+        503: 30,
+    }
+    assert report.peak_minutes[0].minute.tzinfo is not None
+    # знімок збігається з обчисленим наживо
+    live = container.reports.status_codes(alice, lid)
+    assert report.status_codes == live
+
+
+def test_snapshot_is_backfilled_for_old_files(
+    container: Container, alice: User, tmp_path: Path
+) -> None:
+    lid = _upload(container, alice, write(tmp_path / "a.log", incident_log()))
+    container.ingestion.process(lid)
+    with container.engine.begin() as conn:  # файл, оброблений до міграції 0003
+        conn.execute(
+            update(LogFileRow)
+            .where(LogFileRow.id == lid)
+            .values(report_json=None)
+        )
+    first = container.reports.file_report(alice, lid)
+    with container.engine.connect() as conn:
+        raw = conn.scalar(
+            select(LogFileRow.report_json).where(LogFileRow.id == lid)
+        )
+    assert raw is not None
+    assert container.reports.file_report(alice, lid) == first

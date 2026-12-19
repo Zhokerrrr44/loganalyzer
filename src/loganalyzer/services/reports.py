@@ -9,9 +9,11 @@ from loganalyzer.domain.errors import InvalidInputError
 from loganalyzer.domain.models import (
     FileReport,
     IncidentStatus,
+    LogFileStatus,
     MinuteLoad,
     Page,
     PathStat,
+    ReportSnapshot,
     RequestEntry,
     StatusCount,
     User,
@@ -28,6 +30,22 @@ from loganalyzer.services.ports import (
 def _check_period(ts_from: datetime | None, ts_to: datetime | None) -> None:
     if ts_from is not None and ts_to is not None and ts_from > ts_to:
         raise InvalidInputError("початок періоду пізніший за кінець")
+
+
+SNAPSHOT_TOP = 10
+SNAPSHOT_PEAKS = 5
+SNAPSHOT_MIN_REQUESTS = 5
+
+
+def build_snapshot(uow: UnitOfWork, scope: StatsScope) -> ReportSnapshot:
+    """Три агрегації звіту за файлом: коди станів, повільні шляхи, піки."""
+    return ReportSnapshot(
+        status_codes=uow.stats.status_codes(scope),
+        slowest_paths=uow.stats.top_paths(
+            scope, "avg_ms", SNAPSHOT_TOP, SNAPSHOT_MIN_REQUESTS
+        ),
+        peak_minutes=uow.stats.peak_minutes(scope, SNAPSHOT_PEAKS),
+    )
 
 
 class ReportService:
@@ -125,11 +143,20 @@ class ReportService:
             lf = uow.logfiles.get(logfile_id)
             assert lf is not None
             counts = uow.incidents.count_by_status(logfile_id)
+            snap = None
+            if lf.status is LogFileStatus.PROCESSED:
+                snap = uow.logfiles.get_snapshot(logfile_id)
+            if snap is None:
+                snap = build_snapshot(uow, scope)
+                if lf.status is LogFileStatus.PROCESSED:
+                    # файл, оброблений до появи знімків: зберігаємо зараз
+                    uow.logfiles.save_snapshot(logfile_id, snap)
+                    uow.commit()
             return FileReport(
                 logfile=lf,
-                status_codes=uow.stats.status_codes(scope),
-                slowest_paths=uow.stats.top_paths(scope, "avg_ms", top, 5),
-                peak_minutes=uow.stats.peak_minutes(scope, 5),
+                status_codes=snap.status_codes,
+                slowest_paths=snap.slowest_paths,
+                peak_minutes=snap.peak_minutes,
                 incidents_open=counts.get(IncidentStatus.OPEN, 0),
                 incidents_closed=counts.get(IncidentStatus.CLOSED, 0),
             )
