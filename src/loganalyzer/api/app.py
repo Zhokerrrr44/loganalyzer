@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from loganalyzer import __version__
-from loganalyzer.api.errors import install_error_handlers
+from loganalyzer.api.errors import PROBLEM_JSON, install_error_handlers
 from loganalyzer.api.middleware import RequestIdMiddleware
 from loganalyzer.api.routes import (
     auth,
@@ -30,6 +32,34 @@ DESCRIPTION = """
 Помилки повертаються у форматі **application/problem+json** (RFC 9457).
 Кожна відповідь містить заголовок **X-Request-ID**.
 """
+
+
+def _problem_media_type(app: FastAPI) -> None:
+    """Схема помилок — лише під application/problem+json.
+
+    FastAPI кладе модель відповіді під application/json, і Swagger UI
+    показував для всіх кодів помилок один спільний приклад. Переносимо
+    схему до медіатипу з прикладом конкретного коду.
+    """
+    generate = app.openapi
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema:
+            return app.openapi_schema
+        spec = generate()
+        for item in spec["paths"].values():
+            for op in item.values():
+                for resp in op.get("responses", {}).values():
+                    content = resp.get("content", {})
+                    if (
+                        PROBLEM_JSON in content
+                        and "application/json" in content
+                    ):
+                        moved = content.pop("application/json")
+                        content[PROBLEM_JSON]["schema"] = moved["schema"]
+        return spec
+
+    app.openapi = openapi  # type: ignore[method-assign]
 
 
 def create_app(container: Container | None = None) -> FastAPI:
@@ -69,4 +99,5 @@ def create_app(container: Container | None = None) -> FastAPI:
         )
         return JSONResponse(body.model_dump(), status_code=200 if ok else 503)
 
+    _problem_media_type(app)
     return app
