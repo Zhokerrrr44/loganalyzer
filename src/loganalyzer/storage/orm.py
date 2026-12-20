@@ -18,6 +18,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Table,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -113,6 +114,8 @@ class LogFileRow(Base):
     error: Mapped[str | None] = mapped_column(String(200))
     uploaded_at: Mapped[datetime] = mapped_column(UtcDateTime)
     processed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # Матеріалізований звіт за файлом (JSON), див. міграцію 0003.
+    report_json: Mapped[str | None] = mapped_column(Text)
 
 
 class RequestRow(Base):

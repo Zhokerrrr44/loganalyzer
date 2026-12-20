@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from typing import Any, Literal, cast
@@ -34,6 +35,7 @@ from loganalyzer.domain.models import (
     MinuteLoad,
     Page,
     PathStat,
+    ReportSnapshot,
     RequestEntry,
     Role,
     Rule,
@@ -286,6 +288,43 @@ class SqlLogFileRepository:
             .values(
                 lines_processed=lines_processed, lines_rejected=lines_rejected
             )
+        )
+
+    def save_snapshot(self, logfile_id: int, snapshot: ReportSnapshot) -> None:
+        payload = {
+            "v": 1,
+            "status_codes": [
+                [s.status, s.count] for s in snapshot.status_codes
+            ],
+            "slowest_paths": [
+                [p.path, p.requests, p.avg_ms, p.max_ms]
+                for p in snapshot.slowest_paths
+            ],
+            "peak_minutes": [
+                [m.minute.isoformat(), m.requests]
+                for m in snapshot.peak_minutes
+            ],
+        }
+        self._s.execute(
+            update(LogFileRow)
+            .where(LogFileRow.id == logfile_id)
+            .values(report_json=json.dumps(payload))
+        )
+
+    def get_snapshot(self, logfile_id: int) -> ReportSnapshot | None:
+        raw = self._s.scalar(
+            select(LogFileRow.report_json).where(LogFileRow.id == logfile_id)
+        )
+        if raw is None:
+            return None
+        data = json.loads(raw)
+        return ReportSnapshot(
+            status_codes=[StatusCount(s, c) for s, c in data["status_codes"]],
+            slowest_paths=[PathStat(*row) for row in data["slowest_paths"]],
+            peak_minutes=[
+                MinuteLoad(datetime.fromisoformat(m), c)
+                for m, c in data["peak_minutes"]
+            ],
         )
 
     def delete(self, logfile_id: int) -> None:

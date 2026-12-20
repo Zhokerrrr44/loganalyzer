@@ -24,6 +24,7 @@ from loganalyzer.domain.models import (
     MinuteLoad,
     Page,
     PathStat,
+    ReportSnapshot,
     RequestEntry,
     Role,
     Rule,
@@ -103,6 +104,10 @@ class LogFileRepository(Protocol):
     def advance(
         self, logfile_id: int, lines_processed: int, lines_rejected: int
     ) -> None: ...
+    def save_snapshot(
+        self, logfile_id: int, snapshot: ReportSnapshot
+    ) -> None: ...
+    def get_snapshot(self, logfile_id: int) -> ReportSnapshot | None: ...
     def delete(self, logfile_id: int) -> None: ...
 
 

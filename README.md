@@ -25,7 +25,7 @@
 
 ## Стек
 
-Python 3.12 · FastAPI · Pydantic 2 · SQLAlchemy 2.0 · Alembic · PostgreSQL 16 ·
+Python 3.12+ (CI: 3.12 і 3.13) · FastAPI · Pydantic 2 · SQLAlchemy 2.0 · Alembic · PostgreSQL 16 ·
 httpx (async) · Typer · pytest + pytest-cov + respx · ruff · mypy (strict) ·
 Docker Compose · GitHub Actions · Caddy (HTTPS)
 

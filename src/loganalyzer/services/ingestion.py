@@ -24,9 +24,11 @@ from loganalyzer.services.access import ensure_owner, scope_owner
 from loganalyzer.services.ports import (
     Clock,
     LogStorage,
+    StatsScope,
     StoredFile,
     UnitOfWorkFactory,
 )
+from loganalyzer.services.reports import build_snapshot
 
 log = logging.getLogger(__name__)
 
@@ -168,6 +170,9 @@ class IngestionService:
                 uow.logfiles.set_status(
                     logfile_id, LogFileStatus.PROCESSED, processed_at=now
                 )
+                # Матеріалізація звіту в тій самій транзакції, що й статус.
+                snap = build_snapshot(uow, StatsScope(logfile_id=logfile_id))
+                uow.logfiles.save_snapshot(logfile_id, snap)
             uow.commit()
         return created
 
