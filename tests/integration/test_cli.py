@@ -48,7 +48,9 @@ def test_seed_report_analyze(env: Path) -> None:
 
 
 def test_ingest_dir_watch_and_generate(env: Path) -> None:
-    runner.invoke(app, ["seed", "--lines", "1000"])
+    # --if-empty на порожній базі виконує повне наповнення
+    r = runner.invoke(app, ["seed", "--if-empty", "--lines", "1000"])
+    assert r.exit_code == 0 and "новий" in r.output, r.output
     logs = env / "logs"
     logs.mkdir()
     write(logs / "access.log.1", incident_log())
