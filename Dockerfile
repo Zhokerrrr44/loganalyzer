@@ -19,6 +19,6 @@ WORKDIR /app
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(urllib.request.urlopen('http://127.0.0.1:8000/healthz').status!=200)"
+  CMD python -c "import os,sys,urllib.request; u='http://127.0.0.1:%s/healthz' % os.environ.get('PORT','8000'); sys.exit(urllib.request.urlopen(u).status!=200)"
 ENTRYPOINT ["entrypoint.sh"]
 CMD ["serve"]

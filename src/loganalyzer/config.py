@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,19 @@ class Settings(BaseSettings):
     http_concurrency: int = Field(default=3, ge=1)
     seed_admin_email: str = "admin@example.com"
     seed_admin_password: SecretStr = SecretStr("admin12345")
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg3(cls, url: str) -> str:
+        """Хостинги (Render, Heroku) видають postgres:// чи postgresql://.
+
+        SQLAlchemy для таких адрес шукає psycopg2, якого в проєкті немає,
+        тому явно вказуємо драйвер psycopg 3.
+        """
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url.removeprefix(prefix)
+        return url
 
 
 @lru_cache

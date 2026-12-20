@@ -38,6 +38,8 @@ def test_seed_report_analyze(env: Path) -> None:
     assert "новий" in r.output and "відхилено 15" in r.output
     again = runner.invoke(app, ["seed", "--lines", "5000"])
     assert "вже був завантажений" in again.output
+    skip = runner.invoke(app, ["seed", "--if-empty", "--lines", "5000"])
+    assert skip.exit_code == 0 and "пропущено" in skip.output
     rep = runner.invoke(app, ["report", "1"])
     assert "Код  Кількість" in rep.output and "Пікові хвилини" in rep.output
     as_json = json.loads(runner.invoke(app, ["report", "1", "--json"]).output)
