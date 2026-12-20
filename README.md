@@ -8,8 +8,15 @@
 застосовує правила виявлення аномалій (сплески 5xx/4xx, сплеск запитів з однієї IP,
 повільні відповіді) та веде журнал інцидентів зі статусами «відкритий/закритий».
 
-**Робоча версія:** `https://<ваш-сервіс>.onrender.com` (див. «Розгортання»)
-**Документація API:** `/docs` (Swagger UI), `/redoc`, специфікація — `/openapi.json`
+[![CI](https://github.com/Zhokerrrr44/loganalyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Zhokerrrr44/loganalyzer/actions/workflows/ci.yml)
+
+**Робоча версія:** <https://loganalyzer-1dok.onrender.com>
+(безкоштовний тариф Render: після простою перше відкриття триває до хвилини)
+**Документація API:** [Swagger UI](https://loganalyzer-1dok.onrender.com/docs),
+[ReDoc](https://loganalyzer-1dok.onrender.com/redoc), специфікація —
+[openapi.json](https://loganalyzer-1dok.onrender.com/openapi.json)
+**Репозиторій:** <https://github.com/Zhokerrrr44/loganalyzer>
+**Демо-вхід:** `demo@example.com` / `demo12345` (звичайний користувач із даними seed)
 
 ## Можливості
 
