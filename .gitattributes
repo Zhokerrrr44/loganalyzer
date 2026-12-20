@@ -1,0 +1,12 @@
+# Скрипти й конфігурація, що виконуються в Linux-контейнерах, завжди з LF:
+# Git для Windows (core.autocrlf=true) інакше перетворює їх на CRLF,
+# і entrypoint.sh у контейнері не запускається.
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.py text eol=lf
+*.ini text eol=lf
+*.toml text eol=lf
+*.png binary
