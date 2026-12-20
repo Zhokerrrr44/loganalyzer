@@ -16,7 +16,7 @@ import uvicorn
 from loganalyzer.api.schemas import FileReportOut
 from loganalyzer.bootstrap import Container, build_container
 from loganalyzer.config import get_settings
-from loganalyzer.domain.errors import AppError
+from loganalyzer.domain.errors import AppError, AuthenticationError
 from loganalyzer.domain.models import Role, RuleKind, User
 from loganalyzer.logging_setup import configure_logging
 from loganalyzer.seed import write_log
@@ -102,10 +102,16 @@ def db_downgrade(revision: str) -> None:
 def seed(
     lines: Annotated[int, typer.Option(min=1000)] = 200_000,
     rng_seed: Annotated[int, typer.Option("--seed")] = 42,
+    if_empty: Annotated[
+        bool, typer.Option(help="Пропустити, якщо база вже наповнена.")
+    ] = False,
 ) -> None:
     """Наповнити базу: користувачі, теги, правила, згенерований журнал."""
     c = _container()
     s = c.settings
+    if if_empty and _seeded(c):
+        typer.echo("seed пропущено: демо-дані вже є")
+        return
     c.auth.ensure_user(
         s.seed_admin_email,
         s.seed_admin_password.get_secret_value(),
@@ -128,6 +134,14 @@ def seed(
     if not path.exists():
         write_log(path, lines, rng_seed)
     _ingest(c, demo, c.storage.import_path(path))
+
+
+def _seeded(c: Container) -> bool:
+    try:
+        c.auth.get_by_email(DEMO_USER)
+    except AuthenticationError:
+        return False
+    return True
 
 
 @app.command("create-user")

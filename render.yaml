@@ -17,6 +17,10 @@ services:
         sync: false
       - key: LOG_LEVEL
         value: INFO
+      # Консолі на безкоштовному тарифі немає: демо-дані (seed) створює
+      # entrypoint під час першого старту.
+      - key: SEED_ON_START
+        value: "1"
 databases:
   - name: loganalyzer-db
     plan: free

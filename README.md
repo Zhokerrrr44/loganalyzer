@@ -87,8 +87,9 @@ make cov    # звіт покриття (поріг 70 %, фактично ≈98
 ## Розгортання
 
 - **Render:** підключіть репозиторій, Render прочитає `render.yaml` (вебсервіс з Dockerfile +
-  PostgreSQL); HTTPS для `*.onrender.com` видається автоматично. Після першого деплою виконайте
-  `loganalyzer seed` у Shell сервісу.
+  PostgreSQL); HTTPS для `*.onrender.com` видається автоматично. Адресу бази виду
+  `postgres://…` застосунок сам переводить на драйвер psycopg 3. Демо-дані створюються під
+  час першого старту (`SEED_ON_START=1`, `loganalyzer seed --if-empty`), тож консоль не потрібна.
 - **Власний сервер:** `DOMAIN=logs.example.com docker compose --profile prod up -d` —
   Caddy отримає сертифікат Let's Encrypt.
 
