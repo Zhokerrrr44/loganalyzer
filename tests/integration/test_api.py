@@ -560,10 +560,13 @@ def test_openapi_documents_problem_examples(client: TestClient) -> None:
         "responses"
     ]
     assert {"200", "401", "404", "409", "422"} <= set(close)
-    assert (
-        close["409"]["content"][PROBLEM]["example"]["type"]
-        == "/problems/conflict"
-    )
+    for code, kind in (("401", "unauthorized"), ("409", "conflict")):
+        content = close[code]["content"]
+        # приклад і схема лише під problem+json: Swagger UI показує
+        # для кожного коду власний приклад
+        assert set(content) == {PROBLEM}
+        assert content[PROBLEM]["example"]["type"] == f"/problems/{kind}"
+        assert content[PROBLEM]["schema"]["$ref"].endswith("/Problem")
 
 
 def test_storage_cleanup_on_delete(
